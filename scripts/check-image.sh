@@ -1,0 +1,85 @@
+#!/bin/bash
+# Look inside a finished image and check that each fix made it in.
+# Prints "ok" or "FAIL" per check and exits with 1 if anything failed.
+# Run as root.
+#
+# Usage: check-image.sh <image.img> <source tree>
+
+set -u
+IMG=${1:?usage: check-image.sh <image.img> <source tree>}
+TOP=${2:?usage: check-image.sh <image.img> <source tree>}
+PRODUCT=$TOP/out/target/product/rpi3
+AAPT2=$TOP/out/host/linux-x86/bin/aapt2
+fails=0
+
+check() {  # check <description> <command...>
+    if "${@:2}" > /dev/null 2>&1; then
+        echo "ok    $1"
+    else
+        echo "FAIL  $1"
+        fails=$((fails + 1))
+    fi
+}
+lacks() {  # lacks <pattern> <file>: the file exists and doesn't contain the pattern
+    [ -f "$2" ] && ! grep -q "$1" "$2"
+}
+resource() {  # resource <apk> <name> <value>
+    "$AAPT2" dump resources "$1" | grep -A1 -E "/$2( |$)" | tail -1 | grep -q "$3"
+}
+
+B=$(mktemp -d) S=$(mktemp -d) V=$(mktemp -d)
+cleanup() {
+    for m in "$B" "$S" "$V"; do
+        mountpoint -q "$m" && umount "$m"
+        rmdir "$m"
+    done
+    kpartx -d "$IMG" > /dev/null 2>&1 || true
+}
+trap cleanup EXIT
+
+LOOP=$(kpartx -av "$IMG" | awk 'NR==1 { sub(/p[0-9]$/, "", $3); print $3 }')
+sleep 2
+mount -o ro /dev/mapper/${LOOP}p1 "$B"
+mount -o ro /dev/mapper/${LOOP}p2 "$S"
+mount -o ro /dev/mapper/${LOOP}p3 "$V"
+
+echo "cmdline.txt: $(cat "$B/cmdline.txt")"
+echo "resolution.txt: $(cat "$B/resolution.txt" 2>/dev/null)"
+
+echo "--- boot partition and kernel"
+check "cmdline.txt is a single line" test "$(wc -l < "$B/cmdline.txt")" -le 1
+check "HDMI forced connected (video=...D)" grep -q "video=HDMI-A-1:[^ ]*D" "$B/cmdline.txt"
+check "zImage is the tree's last kernel build" cmp -s "$B/zImage" "$PRODUCT/obj/KERNEL_OBJ/arch/arm/boot/zImage"
+check "kernel has the HDMI console (fbcon)" grep -q "^CONFIG_FRAMEBUFFER_CONSOLE=y" "$PRODUCT/obj/KERNEL_OBJ/.config"
+check "composite output disabled in config.txt" grep -q "vc4-kms-v3d,.*nocomposite" "$B/config.txt"
+check "vc4-kms-v3d overlay knows nocomposite" grep -qa nocomposite "$B/overlays/vc4-kms-v3d.dtbo"
+
+echo "--- system"
+check "/boot mount point" test -d "$S/boot"
+check "navigation bar on" resource "$S/system/framework/framework-res.apk" config_showNavigationBar true
+check "screen never turns off" resource "$S/system/priv-app/SettingsProvider/SettingsProvider.apk" def_screen_off_timeout 2147483647
+check "lock screen disabled" resource "$S/system/priv-app/SettingsProvider/SettingsProvider.apk" def_lockscreen_disabled true
+check "media volume defaults to 15" grep -q "^ro.config.media_vol_default=15" "$S/system/build.prop"
+
+echo "--- vendor"
+check "/data mounted by device path" grep -q "^/dev/block/mmcblk0p4 " "$V/etc/fstab.rpi3"
+check "display mode script" test -f "$V/bin/rpi_resolution.sh"
+check "V3D kept active" grep -q "v3d/power/control on" "$V/etc/init/hw/init.rpi3.rc"
+check "wakelock held" grep -q "wake_lock rpi_no_suspend" "$V/etc/init/hw/init.rpi3.rc"
+check "audio HAL audio.primary.rpi" test -f "$V/lib/hw/audio.primary.rpi.so"
+# AOSP's handheld_vendor.mk always installs audio.primary.default too; the
+# HAL loader takes audio.primary.<ro.board.platform> first.
+check "audio.primary.rpi wins over the default HAL" grep -q "^ro.board.platform=rpi$" "$V/build.prop"
+check "primary audio policy without a microphone" lacks "Built-In Mic" "$V/etc/primary_audio_policy_configuration.xml"
+check "media codec list" test -f "$V/etc/media_codecs.xml"
+check "OMX declared in the manifest" grep -q "<name>IOmxStore</name>" "$V/etc/vintf/manifest.xml"
+check "keymaster declared in the manifest" grep -q "<name>IKeymasterDevice</name>" "$V/etc/vintf/manifest.xml"
+check "wpa_supplicant" test -f "$V/bin/hw/wpa_supplicant"
+check "ISupplicant declared in the manifest" grep -q "<name>ISupplicant</name>" "$V/etc/vintf/manifest.xml"
+check "Wi-Fi feature" test -f "$V/etc/permissions/android.hardware.wifi.xml"
+check "debug: boot log capture" test -f "$V/etc/init/init.debuglog.rc"
+check "debug: adb over network" test -f "$V/etc/init/init.adbnet.rc"
+check "debug: hardware watchdog" test -f "$V/etc/init/init.watchdog.rc"
+
+echo "$fails check(s) failed"
+[ $fails -eq 0 ]
