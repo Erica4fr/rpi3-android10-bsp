@@ -60,6 +60,8 @@ check "navigation bar on" resource "$S/system/framework/framework-res.apk" confi
 check "screen never turns off" resource "$S/system/priv-app/SettingsProvider/SettingsProvider.apk" def_screen_off_timeout 2147483647
 check "lock screen disabled" resource "$S/system/priv-app/SettingsProvider/SettingsProvider.apk" def_lockscreen_disabled true
 check "media volume defaults to 15" grep -q "^ro.config.media_vol_default=15" "$S/system/build.prop"
+# Full VNDK: same-process HALs loaded by media.swcodec find the mapper here
+check "full VNDK (graphics mapper in vndk-sp-29)" test -f "$S/system/lib/vndk-sp-29/android.hardware.graphics.mapper@2.0.so"
 
 echo "--- vendor"
 check "/data mounted by device path" grep -q "^/dev/block/mmcblk0p4 " "$V/etc/fstab.rpi3"
