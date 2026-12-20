@@ -26,6 +26,9 @@ lacks() {  # lacks <pattern> <file>: the file exists and doesn't contain the pat
 resource() {  # resource <apk> <name> <value>
     "$AAPT2" dump resources "$1" | grep -A1 -E "/$2( |$)" | tail -1 | grep -q "$3"
 }
+png_height() {  # png_height <apk> <png inside the apk> <height in pixels>
+    [ "$(unzip -p "$1" "$2" | head -c 24 | tail -c 4 | od -An -tu4 --endian=big | tr -d ' ')" = "$3" ]
+}
 
 B=$(mktemp -d) S=$(mktemp -d) V=$(mktemp -d)
 cleanup() {
@@ -61,6 +64,8 @@ check "Bluetooth patch built into the kernel" grep -q "^CONFIG_EXTRA_FIRMWARE=.*
 check "quiet kernel console" grep -qw quiet "$B/cmdline.txt"
 check "Bluetooth UART raises its RX interrupt early" grep -qa "rx-fifo-low-threshold" "$B/bcm2710-rpi-3-b.dtb"
 check "hci_bcm drops stale partial frames" grep -qa "dropping stale partial frame" "$PRODUCT/obj/KERNEL_OBJ/vmlinux"
+# vc4 takes every GPU buffer from CMA; 320 MB ran out on the first boot
+check "384 MB of CMA for the GPU" grep -q "cma=384M" "$B/cmdline.txt"
 
 echo "--- system"
 check "/boot mount point" test -d "$S/boot"
@@ -71,6 +76,7 @@ check "media volume defaults to 15" grep -q "^ro.config.media_vol_default=15" "$
 # Full VNDK: same-process HALs loaded by media.swcodec find the mapper here
 check "full VNDK (graphics mapper in vndk-sp-29)" test -f "$S/system/lib/vndk-sp-29/android.hardware.graphics.mapper@2.0.so"
 check "A2DP audio module" test -f "$S/system/lib/hw/audio.a2dp.default.so"
+check "16:9 default wallpaper (1080 px high)" png_height "$S/system/framework/framework-res.apk" res/drawable-sw720dp-nodpi-v13/default_wallpaper.png 1080
 
 echo "--- vendor"
 check "/data mounted by device path" grep -q "^/dev/block/mmcblk0p4 " "$V/etc/fstab.rpi3"
