@@ -12,15 +12,15 @@
 #       boot logs in /boot/logs/bootN, plus the hardware watchdog
 #   androidboot.adbnet=1
 #       adb over the network on port 5555, with adb root
-#   panic=10 mem=767M ramoops.*
-#       after a panic the board resets itself and the last kernel
-#       console is in /sys/fs/pstore
+#   panic=10
+#       after a panic the board resets itself; the last kernel console
+#       is in /sys/fs/pstore (the ramoops region is in the device tree)
 
 set -eu
 IMG=${1:?usage: debug-image.sh <image.img> <output.img> [WIDTHxHEIGHT]}
 OUT=${2:?usage: debug-image.sh <image.img> <output.img> [WIDTHxHEIGHT]}
 MODE=${3:-}
-EXTRA="console=tty1 printk.devkmsg=on log_buf_len=1M panic=10 androidboot.debuglog=1 androidboot.adbnet=1 mem=767M ramoops.mem_address=0x2ff00000 ramoops.mem_size=0x100000 ramoops.console_size=0x80000 ramoops.record_size=0x20000"
+EXTRA="console=tty1 printk.devkmsg=on log_buf_len=1M panic=10 androidboot.debuglog=1 androidboot.adbnet=1"
 
 MNT=$(mktemp -d)
 cleanup() {
