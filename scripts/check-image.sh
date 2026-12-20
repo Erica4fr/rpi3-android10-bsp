@@ -59,6 +59,8 @@ check "Bluetooth patch built into the kernel" grep -q "^CONFIG_EXTRA_FIRMWARE=.*
 # The Bluetooth UART has no flow control on this board: a console line
 # printed with interrupts off is enough to overrun its FIFO.
 check "quiet kernel console" grep -qw quiet "$B/cmdline.txt"
+check "Bluetooth UART raises its RX interrupt early" grep -qa "rx-fifo-low-threshold" "$B/bcm2710-rpi-3-b.dtb"
+check "hci_bcm drops stale partial frames" grep -qa "dropping stale partial frame" "$PRODUCT/obj/KERNEL_OBJ/vmlinux"
 
 echo "--- system"
 check "/boot mount point" test -d "$S/boot"
