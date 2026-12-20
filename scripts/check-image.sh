@@ -53,6 +53,12 @@ check "zImage is the tree's last kernel build" cmp -s "$B/zImage" "$PRODUCT/obj/
 check "kernel has the HDMI console (fbcon)" grep -q "^CONFIG_FRAMEBUFFER_CONSOLE=y" "$PRODUCT/obj/KERNEL_OBJ/.config"
 check "composite output disabled in config.txt" grep -q "vc4-kms-v3d,.*nocomposite" "$B/config.txt"
 check "vc4-kms-v3d overlay knows nocomposite" grep -qa nocomposite "$B/overlays/vc4-kms-v3d.dtbo"
+check "Bluetooth node in the device tree" grep -qa "brcm,bcm43438-bt" "$B/bcm2710-rpi-3-b.dtb"
+check "kernel drives the Bluetooth UART (serdev)" grep -q "^CONFIG_SERIAL_DEV_CTRL_TTYPORT=y" "$PRODUCT/obj/KERNEL_OBJ/.config"
+check "Bluetooth patch built into the kernel" grep -q "^CONFIG_EXTRA_FIRMWARE=.*brcm/BCM43430A1.hcd" "$PRODUCT/obj/KERNEL_OBJ/.config"
+# The Bluetooth UART has no flow control on this board: a console line
+# printed with interrupts off is enough to overrun its FIFO.
+check "quiet kernel console" grep -qw quiet "$B/cmdline.txt"
 
 echo "--- system"
 check "/boot mount point" test -d "$S/boot"
@@ -62,6 +68,7 @@ check "lock screen disabled" resource "$S/system/priv-app/SettingsProvider/Setti
 check "media volume defaults to 15" grep -q "^ro.config.media_vol_default=15" "$S/system/build.prop"
 # Full VNDK: same-process HALs loaded by media.swcodec find the mapper here
 check "full VNDK (graphics mapper in vndk-sp-29)" test -f "$S/system/lib/vndk-sp-29/android.hardware.graphics.mapper@2.0.so"
+check "A2DP audio module" test -f "$S/system/lib/hw/audio.a2dp.default.so"
 
 echo "--- vendor"
 check "/data mounted by device path" grep -q "^/dev/block/mmcblk0p4 " "$V/etc/fstab.rpi3"
@@ -79,6 +86,12 @@ check "keymaster declared in the manifest" grep -q "<name>IKeymasterDevice</name
 check "wpa_supplicant" test -f "$V/bin/hw/wpa_supplicant"
 check "ISupplicant declared in the manifest" grep -q "<name>ISupplicant</name>" "$V/etc/vintf/manifest.xml"
 check "Wi-Fi feature" test -f "$V/etc/permissions/android.hardware.wifi.xml"
+check "btlinux Bluetooth HAL" test -f "$V/bin/hw/android.hardware.bluetooth@1.0-service.btlinux"
+check "no libbt Bluetooth HAL left" test ! -e "$V/etc/init/android.hardware.bluetooth@1.0-service.rc"
+check "IBluetoothHci declared in the manifest" grep -q "<name>IBluetoothHci</name>" "$V/etc/vintf/manifest.xml"
+check "Bluetooth feature" test -f "$V/etc/permissions/android.hardware.bluetooth.xml"
+check "Bluetooth not listed as unavailable" lacks "android.hardware.bluetooth" "$V/etc/permissions/rpi_unavailable_features.xml"
+check "A2DP in the audio policy" grep -q "a2dp_audio_policy_configuration.xml" "$V/etc/audio_policy_configuration.xml"
 check "debug: boot log capture" test -f "$V/etc/init/init.debuglog.rc"
 check "debug: adb over network" test -f "$V/etc/init/init.adbnet.rc"
 check "debug: hardware watchdog" test -f "$V/etc/init/init.watchdog.rc"
