@@ -10,7 +10,7 @@ Llevé ese árbol hasta un sistema que funciona en una Raspberry Pi 3 Model B v1
 
 ## Estado
 
-Arranca hasta el escritorio en unos 70 s. La imagen sale por HDMI a 1366x768, la resolución nativa de la tele, con barra de navegación y la pantalla siempre encendida. Hay Ethernet, Wi‑Fi (BCM43430), sonido por HDMI o por el jack de 3,5 mm, decodificadores por software para música y video, y ratón USB. Para depurar hay adb por red, logs del arranque en la SD, consola serie y pstore con watchdog. Faltan el Bluetooth, SELinux en modo estricto y la decodificación de video por hardware.
+Arranca hasta el escritorio en unos 70 s. La imagen sale por HDMI a 1366x768, la resolución nativa de la tele, con barra de navegación y la pantalla siempre encendida. Hay Ethernet, Wi‑Fi (BCM43430) y ratón USB. El sonido sale por HDMI o por el jack de 3,5 mm, y la música se reproduce con los decodificadores por software. Para depurar hay adb por red, logs del arranque en la SD, consola serie y pstore con watchdog. Falta el video: el decodificador por software todavía no puede cargar el mapper de gráficos. Tampoco hay Bluetooth ni SELinux en modo estricto.
 
 Un problema sigue abierto: después de algunos reinicios en caliente, el HDMI de vc4 se traba (`flip_done timed out`) y SurfaceFlinger compone en negro hasta reiniciar el compositor.
 

@@ -17,10 +17,10 @@ I took that tree to a working system on a Raspberry Pi 3 Model B v1.2. This repo
 | Boot | Reaches the home screen in about 70 s |
 | Display | HDMI at the TV's native 1366x768, navigation bar, screen always on |
 | Network | Ethernet and Wi-Fi (BCM43430) |
-| Audio | HDMI or the 3.5 mm jack; software decoders for music and video |
+| Audio | HDMI or the 3.5 mm jack; music plays through the software decoders |
 | Input | USB mouse |
 | Debugging | adb over the network, boot logs on the SD card, serial console, pstore with a hardware watchdog |
-| Not done yet | Bluetooth, SELinux in enforcing mode, hardware video decoding |
+| Not done yet | Video playback (the software decoder can't load the graphics mapper yet), Bluetooth, SELinux in enforcing mode |
 
 Known issue: after some warm reboots the vc4 display pipeline stalls (`flip_done timed out`) and SurfaceFlinger composes black until the composer is restarted. The cause is still open.
 
