@@ -46,4 +46,11 @@ PC is at wait_for_common+0x9c/0x17c
 
 With Ethernet unplugged, `wlan0` connects, gets an address over DHCP and becomes the default network, with no ping loss and no brcmfmac errors. adb works over Wi-Fi.
 
-I haven't checked yet whether newer kernels already fixed this upstream.
+## What I should have searched first
+
+Both crashes were already fixed in mainline Linux, and both fixes have CVE numbers:
+
+- [CVE-2025-40321](https://nvd.nist.gov/vuln/detail/CVE-2025-40321), "wifi: brcmfmac: fix crash while sending Action Frames in standalone AP Mode", published in December 2025. It's the first panic: the driver used the P2P device vif without checking it, and the upstream fix sends the frame on the interface that asked for it, the same approach I took.
+- [CVE-2026-90345](https://security-tracker.debian.org/CVE-2026-90345), about P2P action frame handling paths that assumed the P2P device interface always existed.
+
+The 4.19 tree simply predates them. I found them only after writing my own patches. Searching a CVE database for the file name (`brcmfmac/p2p.c`) or the mailing list for the function in the panic would have turned them up in minutes. Since then, before writing code for a bug, I first search older trees for the same board, AOSP, the kernel mailing lists and CVE databases, and the history of the file in newer Raspberry Pi kernels, and I note in each case what I searched.
