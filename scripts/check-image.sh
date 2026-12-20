@@ -66,6 +66,11 @@ check "Bluetooth UART raises its RX interrupt early" grep -qa "rx-fifo-low-thres
 check "hci_bcm drops stale partial frames" grep -qa "dropping stale partial frame" "$PRODUCT/obj/KERNEL_OBJ/vmlinux"
 # vc4 takes every GPU buffer from CMA; 320 MB ran out on the first boot
 check "384 MB of CMA for the GPU" grep -q "cma=384M" "$B/cmdline.txt"
+# Without highmem, the 3G/1G split left 129 MB of the 896 MB unused
+check "kernel maps all RAM as low memory (VMSPLIT_3G_OPT)" grep -q "^CONFIG_VMSPLIT_3G_OPT=y" "$PRODUCT/obj/KERNEL_OBJ/.config"
+check "ramoops region in the device tree" grep -qa "ramoops@2ff00000" "$B/bcm2710-rpi-3-b.dtb"
+check "no RAM limit in cmdline.txt" lacks " mem=" "$B/cmdline.txt"
+check "64 MB for the GPU firmware" grep -q "^gpu_mem=64$" "$B/config.txt"
 
 echo "--- system"
 check "/boot mount point" test -d "$S/boot"
