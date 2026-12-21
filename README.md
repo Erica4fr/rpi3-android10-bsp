@@ -6,7 +6,7 @@ Board support for LineageOS 17.1 (Android 10) on the Raspberry Pi 3, rebuilt fro
 
 KonstaKANG's [lineage-rpi](https://github.com/lineage-rpi) project shipped LineageOS 17.1 for the Pi 3 and was discontinued in 2020. Its device tree is public, but part of the board support lived in a private repository. An image built from the public sources reset to the firmware's rainbow screen five seconds into the kernel and never drew anything else.
 
-I took that tree to a working system on a Raspberry Pi 3 Model B v1.2. This repository explains how each problem was found and fixed. The code itself lives in nine forks, linked below.
+I took that tree to a working system on a Raspberry Pi 3 Model B v1.2. This repository explains how each problem was found and fixed. The code itself lives in eleven forks, linked below.
 
 [Resumen en español](README.es.md)
 
@@ -23,6 +23,7 @@ I took that tree to a working system on a Raspberry Pi 3 Model B v1.2. This repo
 | Memory | 951 MB for Android (it was 756) and 384 MB of CMA for the GPU |
 | Input | USB mouse |
 | Debugging | adb over the network, boot logs on the SD card, serial console, pstore with a hardware watchdog, an image checker |
+| Developer options | Root access for apps, adb or both; a local terminal; an SSH server |
 | Not done yet | IR remote, SELinux in enforcing mode, hardware video decoding |
 
 Known issues:
@@ -47,6 +48,8 @@ The write-ups for the next ones are still to come; until then, the commit messag
 10. [USB microphones made the recording app abort](https://github.com/Erica4fr/android_device_brcm_rpi-common/commit/65dbb8e). The primary audio HAL answered 0 for the input buffer size, and Android 10 turned that into an integer overflow.
 11. USB webcams. The external camera provider ([rpi-common](https://github.com/Erica4fr/android_device_brcm_rpi-common/commit/589d25c)), camera use in the gralloc ([minigbm](https://github.com/Erica4fr/android_external_minigbm/commit/38478fa)), an AOSP backport so the camera app accepts external cameras ([Camera2](https://github.com/Erica4fr/android_packages_apps_Camera2/commit/3f2275f)), and a port of an AOSP race fix in cameraserver that lost the webcam on some boots ([frameworks/av](https://github.com/Erica4fr/android_frameworks_av/commit/6bf4a7b)).
 12. [Hotspot downloads used the slowest Wi-Fi queue](https://github.com/Erica4fr/android_device_brcm_rpi-common/commit/695de07). The [hotspot](https://github.com/Erica4fr/android_device_brcm_rpi-common/commit/a1a2b84) worked, but clients downloaded at 11-14 Mbps over a link that carries 28.6. The ISP marks every download AF41; when forwarding, the kernel reads that as the old TOS hint for bulk traffic, and brcmfmac sends bulk traffic to the background queue. A netd hook now sends forwarded traffic best effort, and clients get about 30 Mbps.
+13. [SSH never accepted a key](https://github.com/Erica4fr/android_external_openssh/commit/b56e39c). LineageOS ships sshd but no service for it, and its config left StrictModes on: /data belongs to system, so sshd refused every key. Lineage had turned StrictModes off in 2018, in a file Android doesn't install. Now sshd follows a [switch in Developer options](https://github.com/Erica4fr/android_packages_apps_Settings/commit/657e1d2) through a [service in the device tree](https://github.com/Erica4fr/android_device_brcm_rpi-common/commit/f68bba0).
+14. [Root access for apps was gone](https://github.com/Erica4fr/android_packages_apps_Settings/commit/bdfa93e). LineageOS 17.1 dropped its su along with the option in Developer options. The LineageOS 17.0 su is back, [without AppOps, which Android 10 lacks, and as /system/bin/su next to the AOSP one](https://github.com/Erica4fr/android_system_extras_su/commits/lineage-17.1-rpi3), and so is the option from LineageOS 16.0. With root access off, the kernel hides su from apps.
 
 The Pi 3 has no USB device mode, so plain adb over USB was never an option. The tools built along the way are described in [docs/debugging-toolkit.md](docs/debugging-toolkit.md).
 
@@ -57,14 +60,16 @@ Each commit message says what was broken, what changed and how it was tested.
 | Fork | Branch | Commits |
 |---|---|---|
 | [android_device_brcm_rpi3](https://github.com/Erica4fr/android_device_brcm_rpi3/commits/lineage-17.1-rpi3) | `lineage-17.1-rpi3` | 20 |
-| [android_device_brcm_rpi-common](https://github.com/Erica4fr/android_device_brcm_rpi-common/commits/lineage-17.1-rpi3) | `lineage-17.1-rpi3` | 18 |
+| [android_device_brcm_rpi-common](https://github.com/Erica4fr/android_device_brcm_rpi-common/commits/lineage-17.1-rpi3) | `lineage-17.1-rpi3` | 20 |
 | [android_kernel_brcm_rpi](https://github.com/Erica4fr/android_kernel_brcm_rpi/commits/lineage-17.1-4.19-rpi3) | `lineage-17.1-4.19-rpi3` | 12 |
-| [android_packages_apps_Settings](https://github.com/Erica4fr/android_packages_apps_Settings/commits/lineage-17.1-rpi3) | `lineage-17.1-rpi3` | 1 |
+| [android_packages_apps_Settings](https://github.com/Erica4fr/android_packages_apps_Settings/commits/lineage-17.1-rpi3) | `lineage-17.1-rpi3` | 3 |
 | [android_external_minigbm](https://github.com/Erica4fr/android_external_minigbm/commits/lineage-17.1-rpi3) | `lineage-17.1-rpi3` | 2 |
 | [android_external_drm_hwcomposer](https://github.com/Erica4fr/android_external_drm_hwcomposer/commits/lineage-17.1-rpi3) | `lineage-17.1-rpi3` | 1 (an upstream backport) |
 | [android_packages_apps_Camera2](https://github.com/Erica4fr/android_packages_apps_Camera2/commits/lineage-17.1-rpi3) | `lineage-17.1-rpi3` | 1 (an upstream backport) |
 | [android_frameworks_av](https://github.com/Erica4fr/android_frameworks_av/commits/lineage-17.1-rpi3) | `lineage-17.1-rpi3` | 1 (an upstream fix, ported) |
-| [android_local_manifest](https://github.com/Erica4fr/android_local_manifest/commits/lineage-17.1-rpi3) | `lineage-17.1-rpi3` | 6 |
+| [android_system_extras_su](https://github.com/Erica4fr/android_system_extras_su/commits/lineage-17.1-rpi3) | `lineage-17.1-rpi3` | 4 (the LineageOS 17.0 su, adapted) |
+| [android_external_openssh](https://github.com/Erica4fr/android_external_openssh/commits/lineage-17.1-rpi3) | `lineage-17.1-rpi3` | 1 |
+| [android_local_manifest](https://github.com/Erica4fr/android_local_manifest/commits/lineage-17.1-rpi3) | `lineage-17.1-rpi3` | 7 |
 
 To build it, follow the [manifest README](https://github.com/Erica4fr/android_local_manifest/tree/lineage-17.1-rpi3#building).
 
