@@ -98,7 +98,7 @@ No hay Google Play. Las apps se instalan desde su archivo `.apk`:
 
 Es una versión **no oficial**, hecha por una persona. No la publican LineageOS ni KonstaKANG.
 
-- Su último parche de seguridad de Android es de febrero de 2023, y no recibirá más.
+- El nivel de parche que muestra Android es 2023-02-05, pero la imagen incluye los backports de seguridad de LineageOS fusionados hasta abril de 2026 y WebView 159. No se actualiza sola: al recompilarla entra lo que LineageOS haya fusionado desde entonces.
 - SELinux está en modo permisivo, así que protege menos que un teléfono normal.
 - Está firmada con las llaves de prueba públicas que usan todas las versiones no oficiales.
 

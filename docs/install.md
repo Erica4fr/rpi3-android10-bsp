@@ -98,7 +98,7 @@ There is no Google Play Store. Install apps from their `.apk` file:
 
 This is an **unofficial** build, made by one person, not by LineageOS or KonstaKANG.
 
-- Its last Android security patch is from February 2023, and it won't get more.
+- The patch level Android shows is 2023-02-05, but the image includes the security backports LineageOS merged up to April 2026 and WebView 159. It doesn't update itself: rebuilding it picks up whatever LineageOS has merged since.
 - SELinux runs in permissive mode, so it gives less protection than a normal phone.
 - It is signed with the public test keys that every unofficial build uses.
 
