@@ -16,14 +16,14 @@ I took that tree to a working system on a Raspberry Pi 3 Model B v1.2. This repo
 |---|---|
 | Boot | Reaches the home screen in about 70 s |
 | Display | HDMI at the TV's native 1366x768, navigation bar, screen always on, OpenGL ES 2.0 on the VC4 GPU |
-| Network | Ethernet and Wi-Fi (BCM43430) |
+| Network | Ethernet and Wi-Fi (BCM43430); a Wi-Fi hotspot gives a client about 30 Mbps, with Ethernet as the uplink |
 | Bluetooth | BCM43430 through the kernel driver and the btlinux HAL; pairing and A2DP audio tested with a PC |
 | Audio and video | HDMI, the 3.5 mm jack or Bluetooth; USB microphones; music and video through the software decoders |
 | Camera | USB (UVC) webcams: preview and photos |
 | Memory | 951 MB for Android (it was 756) and 384 MB of CMA for the GPU |
 | Input | USB mouse |
 | Debugging | adb over the network, boot logs on the SD card, serial console, pstore with a hardware watchdog, an image checker |
-| Not done yet | Wi-Fi hotspot, IR remote, SELinux in enforcing mode, hardware video decoding |
+| Not done yet | IR remote, SELinux in enforcing mode, hardware video decoding |
 
 Known issues:
 
@@ -46,6 +46,7 @@ The write-ups for the next ones are still to come; until then, the commit messag
 9. [129 MB of RAM went unused](https://github.com/Erica4fr/android_kernel_brcm_rpi/commit/f79c4eb05). Without highmem, the 3G/1G memory split left the kernel 767 of 896 MB. The ramoops region [moved to the device tree](https://github.com/Erica4fr/android_kernel_brcm_rpi/commit/f94b19991) and the GPU firmware [got 64 MB](https://github.com/Erica4fr/android_device_brcm_rpi3/commit/48d83f9) instead of 128.
 10. [USB microphones made the recording app abort](https://github.com/Erica4fr/android_device_brcm_rpi-common/commit/65dbb8e). The primary audio HAL answered 0 for the input buffer size, and Android 10 turned that into an integer overflow.
 11. USB webcams. The external camera provider ([rpi-common](https://github.com/Erica4fr/android_device_brcm_rpi-common/commit/589d25c)), camera use in the gralloc ([minigbm](https://github.com/Erica4fr/android_external_minigbm/commit/38478fa)), an AOSP backport so the camera app accepts external cameras ([Camera2](https://github.com/Erica4fr/android_packages_apps_Camera2/commit/3f2275f)), and a port of an AOSP race fix in cameraserver that lost the webcam on some boots ([frameworks/av](https://github.com/Erica4fr/android_frameworks_av/commit/6bf4a7b)).
+12. [Hotspot downloads used the slowest Wi-Fi queue](https://github.com/Erica4fr/android_device_brcm_rpi-common/commit/695de07). The [hotspot](https://github.com/Erica4fr/android_device_brcm_rpi-common/commit/a1a2b84) worked, but clients downloaded at 11-14 Mbps over a link that carries 28.6. The ISP marks every download AF41; when forwarding, the kernel reads that as the old TOS hint for bulk traffic, and brcmfmac sends bulk traffic to the background queue. A netd hook now sends forwarded traffic best effort, and clients get about 30 Mbps.
 
 The Pi 3 has no USB device mode, so plain adb over USB was never an option. The tools built along the way are described in [docs/debugging-toolkit.md](docs/debugging-toolkit.md).
 
@@ -56,7 +57,7 @@ Each commit message says what was broken, what changed and how it was tested.
 | Fork | Branch | Commits |
 |---|---|---|
 | [android_device_brcm_rpi3](https://github.com/Erica4fr/android_device_brcm_rpi3/commits/lineage-17.1-rpi3) | `lineage-17.1-rpi3` | 20 |
-| [android_device_brcm_rpi-common](https://github.com/Erica4fr/android_device_brcm_rpi-common/commits/lineage-17.1-rpi3) | `lineage-17.1-rpi3` | 16 |
+| [android_device_brcm_rpi-common](https://github.com/Erica4fr/android_device_brcm_rpi-common/commits/lineage-17.1-rpi3) | `lineage-17.1-rpi3` | 18 |
 | [android_kernel_brcm_rpi](https://github.com/Erica4fr/android_kernel_brcm_rpi/commits/lineage-17.1-4.19-rpi3) | `lineage-17.1-4.19-rpi3` | 12 |
 | [android_packages_apps_Settings](https://github.com/Erica4fr/android_packages_apps_Settings/commits/lineage-17.1-rpi3) | `lineage-17.1-rpi3` | 1 |
 | [android_external_minigbm](https://github.com/Erica4fr/android_external_minigbm/commits/lineage-17.1-rpi3) | `lineage-17.1-rpi3` | 2 |
