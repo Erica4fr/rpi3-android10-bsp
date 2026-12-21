@@ -41,6 +41,31 @@ Known issues:
 - Once, after a warm reboot with the TV in standby, the same stall happened. It hasn't happened again.
 - The camera app crashed once in about 195 photos, inside Mesa's vc4 driver, right after saving a picture. It hasn't come back in longer runs.
 
+## Compared with KonstaKANG's 17.1 build
+
+This build starts from KonstaKANG's work, and his last LineageOS 17.1 release for the Pi 3 is the one most people know. His column comes from his [release page](https://konstakang.com/devices/rpi3/LineageOS17.1/); I haven't seen the private part of his code.
+
+| | KonstaKANG's 17.1 (November 2020) | This build (December 2026) |
+|---|---|---|
+| Download | Discontinued, no longer available | [Releases](https://github.com/Erica4fr/rpi3-android10-bsp/releases) |
+| Source | Device tree public, part of it private | All public |
+| Kernel / Mesa | 4.19.155 / 20.2.2 | 4.19.275 / 20.3.3 |
+| Security | Patch level 2020-11-05 | Shows 2023-02-05, with LineageOS backports up to April 2026 |
+| Audio, Bluetooth, Wi-Fi, hotspot | Yes | Yes |
+| USB webcams | Yes | Yes |
+| Official Pi camera | Yes | Not tested |
+| Root, terminal, SSH, init.d | Yes | Yes |
+| Function keys, right click as Back, forced landscape | Yes, with F5 as Power | Yes, without F5 as Power |
+| GPIO, I2C, SPI | Yes | Yes, for root |
+| DAC, IR remotes, RTC, touchscreens | Yes | Kernel drivers included, not tested |
+| USB GPS | Yes | No GPS HAL |
+| TWRP, Raspberry Pi settings menu, SwiftShader | Yes | No |
+| GPIO21 power button, booting from USB | Yes | No |
+| Growing `/data` to the card | A zip for TWRP | GParted, by hand |
+| Pi 3 B+ | Yes | Not tested |
+| Hardware video decoding | No | No |
+| SELinux | Permissive | Permissive |
+
 ## The problems, in the order they showed up
 
 1. [Rainbow screen and a reboot loop](docs/01-boot-loop.md). First stage init couldn't mount `/boot`. Finding that out first meant fixing a kernel config script that failed without saying so.

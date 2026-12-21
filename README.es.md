@@ -20,6 +20,31 @@ Arranca hasta el escritorio en unos 70 s. La imagen sale por HDMI a 1280x720 o a
 
 El video va a un plano overlay y lo escala el hardware de pantalla (HVS), así que no ocupa la GPU. Queda un problema abierto: la app de cámara se cerró una vez en unas 195 fotos, dentro del driver vc4 de Mesa, justo después de guardar la foto, y en pruebas más largas no volvió a pasar. Además, la salida de vc4 se traba (`flip_done timed out`) hasta reiniciar si la pantalla se apaga y se enciende varias veces en menos de un segundo, como pasa al presionar seguido una tecla de encendido; por eso F5 no es tecla de encendido. Una vez se trabó igual después de un reinicio en caliente con la tele en reposo, y no se repitió.
 
+## Comparación con la 17.1 de KonstaKANG
+
+Esta imagen parte del trabajo de KonstaKANG, y su última LineageOS 17.1 para la Pi 3 es la que más gente conoce. Su columna sale de su [página de la versión](https://konstakang.com/devices/rpi3/LineageOS17.1/); no vi la parte privada de su código.
+
+| | 17.1 de KonstaKANG (noviembre de 2020) | Esta imagen (diciembre de 2026) |
+|---|---|---|
+| Descarga | Descontinuada, ya no se puede bajar | [Releases](https://github.com/Erica4fr/rpi3-android10-bsp/releases) |
+| Código | Device tree público, una parte privada | Todo público |
+| Kernel / Mesa | 4.19.155 / 20.2.2 | 4.19.275 / 20.3.3 |
+| Seguridad | Parche 2020-11-05 | Muestra 2023-02-05, con backports de LineageOS hasta abril de 2026 |
+| Audio, Bluetooth, Wi‑Fi, punto de acceso | Sí | Sí |
+| Webcams USB | Sí | Sí |
+| Cámara oficial de la Pi | Sí | Sin probar |
+| Root, terminal, SSH, init.d | Sí | Sí |
+| Teclas de función, clic derecho como Atrás, horizontal forzado | Sí, con F5 como encendido | Sí, sin F5 como encendido |
+| GPIO, I2C, SPI | Sí | Sí, con root |
+| DAC, control remoto IR, RTC, pantallas táctiles | Sí | Drivers en el kernel, sin probar |
+| GPS por USB | Sí | No hay HAL de GPS |
+| TWRP, menú de ajustes de la Pi, SwiftShader | Sí | No |
+| Botón de encendido en GPIO21, arranque desde USB | Sí | No |
+| Agrandar `/data` a toda la tarjeta | Un zip para TWRP | GParted, a mano |
+| Pi 3 B+ | Sí | Sin probar |
+| Decodificación de video por hardware | No | No |
+| SELinux | Permisivo | Permisivo |
+
 ## Los casos
 
 Los documentos están en inglés:

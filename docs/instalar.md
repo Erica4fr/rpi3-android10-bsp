@@ -2,7 +2,7 @@
 
 Esta guía es para quien tiene una Raspberry Pi 3 y una tele vieja y quiere ponerle Android, por ejemplo para usar una app de streaming. No hace falta compilar nada.
 
-[English guide](install.md)
+[English guide](install.md) · [Comparación con la versión de KonstaKANG](../README.es.md#comparación-con-la-171-de-konstakang)
 
 ## Qué necesitas
 

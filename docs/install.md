@@ -2,7 +2,7 @@
 
 This guide is for anyone who has a Raspberry Pi 3 and an old TV and wants Android on it, for example to run a streaming app. You don't need to build anything.
 
-[Guía en español](instalar.md)
+[Guía en español](instalar.md) · [How it compares with KonstaKANG's build](../README.md#compared-with-konstakangs-171-build)
 
 ## What you need
 
