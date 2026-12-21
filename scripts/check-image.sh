@@ -26,6 +26,9 @@ lacks() {  # lacks <pattern> <file>: the file exists and doesn't contain the pat
 resource() {  # resource <apk> <name> <value>
     "$AAPT2" dump resources "$1" | grep -A1 -E "/$2( |$)" | tail -1 | grep -q "$3"
 }
+array_has() {  # array_has <apk> <string array resource> <item>
+    "$AAPT2" dump resources "$1" | grep -A2 -E "array/$2( |$)" | grep -q "\"$3\""
+}
 png_height() {  # png_height <apk> <png inside the apk> <height in pixels>
     [ "$(unzip -p "$1" "$2" | head -c 24 | tail -c 4 | od -An -tu4 --endian=big | tr -d ' ')" = "$3" ]
 }
@@ -81,6 +84,7 @@ check "media volume defaults to 15" grep -q "^ro.config.media_vol_default=15" "$
 # Full VNDK: same-process HALs loaded by media.swcodec find the mapper here
 check "full VNDK (graphics mapper in vndk-sp-29)" test -f "$S/system/lib/vndk-sp-29/android.hardware.graphics.mapper@2.0.so"
 check "A2DP audio module" test -f "$S/system/lib/hw/audio.a2dp.default.so"
+check "Wi-Fi hotspot on wlan0" array_has "$S/system/framework/framework-res.apk" config_tether_wifi_regexs wlan0
 check "16:9 default wallpaper (1080 px high)" png_height "$S/system/framework/framework-res.apk" res/drawable-sw720dp-nodpi-v13/default_wallpaper.png 1080
 
 echo "--- vendor"
@@ -99,6 +103,10 @@ check "keymaster declared in the manifest" grep -q "<name>IKeymasterDevice</name
 check "wpa_supplicant" test -f "$V/bin/hw/wpa_supplicant"
 check "ISupplicant declared in the manifest" grep -q "<name>ISupplicant</name>" "$V/etc/vintf/manifest.xml"
 check "Wi-Fi feature" test -f "$V/etc/permissions/android.hardware.wifi.xml"
+check "hostapd for the Wi-Fi hotspot" test -f "$V/bin/hw/hostapd"
+check "IHostapd declared in the manifest" grep -q "<name>IHostapd</name>" "$V/etc/vintf/manifest.xml"
+check "netd hook for hotspot priority" test -x "$S/system/bin/oem-iptables-init.sh"
+check "hotspot downloads go best effort" grep -q -- "--ctdir REPLY" "$S/system/bin/oem-iptables-init.sh"
 check "btlinux Bluetooth HAL" test -f "$V/bin/hw/android.hardware.bluetooth@1.0-service.btlinux"
 check "no libbt Bluetooth HAL left" test ! -e "$V/etc/init/android.hardware.bluetooth@1.0-service.rc"
 check "IBluetoothHci declared in the manifest" grep -q "<name>IBluetoothHci</name>" "$V/etc/vintf/manifest.xml"
