@@ -15,7 +15,7 @@ I took that tree to a working system on a Raspberry Pi 3 Model B v1.2. This repo
 | Area | State |
 |---|---|
 | Boot | Reaches the home screen in about 70 s |
-| Display | HDMI at the TV's native 1366x768, navigation bar, screen always on, OpenGL ES 2.0 on the VC4 GPU |
+| Display | HDMI at the TV's native 1366x768, navigation bar, screen always on, OpenGL ES 2.0 on the VC4 GPU; video goes to an overlay plane and the HVS scales it, so playback takes no GPU time |
 | Network | Ethernet and Wi-Fi (BCM43430); a Wi-Fi hotspot gives a client about 30 Mbps, with Ethernet as the uplink |
 | Bluetooth | BCM43430 through the kernel driver and the btlinux HAL; pairing and A2DP audio tested with a PC |
 | Audio and video | HDMI, the 3.5 mm jack or Bluetooth; USB microphones; music and video through the software decoders |
@@ -28,8 +28,8 @@ I took that tree to a working system on a Raspberry Pi 3 Model B v1.2. This repo
 
 Known issues:
 
-- The vc4 display pipeline can stall (`flip_done timed out`): every time with YUV video on an overlay plane, and now and then after a warm reboot. Overlay planes are off, so SurfaceFlinger composes on the GPU. The cause is still open.
-- The camera app crashed once in about 75 photos, inside Mesa's vc4 driver, right after saving a picture. It hasn't come back in longer runs.
+- Once, after a warm reboot with the TV in standby, the vc4 display pipeline stalled (`flip_done timed out`). It hasn't happened again.
+- The camera app crashed once in about 195 photos, inside Mesa's vc4 driver, right after saving a picture. It hasn't come back in longer runs.
 
 ## The problems, in the order they showed up
 
@@ -50,6 +50,7 @@ The write-ups for the next ones are still to come; until then, the commit messag
 12. [Hotspot downloads used the slowest Wi-Fi queue](https://github.com/Erica4fr/android_device_brcm_rpi-common/commit/695de07). The [hotspot](https://github.com/Erica4fr/android_device_brcm_rpi-common/commit/a1a2b84) worked, but clients downloaded at 11-14 Mbps over a link that carries 28.6. The ISP marks every download AF41; when forwarding, the kernel reads that as the old TOS hint for bulk traffic, and brcmfmac sends bulk traffic to the background queue. A netd hook now sends forwarded traffic best effort, and clients get about 30 Mbps.
 13. [SSH never accepted a key](https://github.com/Erica4fr/android_external_openssh/commit/b56e39c). LineageOS ships sshd but no service for it, and its config left StrictModes on: /data belongs to system, so sshd refused every key. Lineage had turned StrictModes off in 2018, in a file Android doesn't install. Now sshd follows a [switch in Developer options](https://github.com/Erica4fr/android_packages_apps_Settings/commit/657e1d2) through a [service in the device tree](https://github.com/Erica4fr/android_device_brcm_rpi-common/commit/f68bba0).
 14. [Root access for apps was gone](https://github.com/Erica4fr/android_packages_apps_Settings/commit/bdfa93e). LineageOS 17.1 dropped its su along with the option in Developer options. The LineageOS 17.0 su is back, [without AppOps, which Android 10 lacks, and as /system/bin/su next to the AOSP one](https://github.com/Erica4fr/android_system_extras_su/commits/lineage-17.1-rpi3), and so is the option from LineageOS 16.0. With root access off, the kernel hides su from apps.
+15. [Video never reached a vc4 overlay plane](https://github.com/Erica4fr/android_device_brcm_rpi3/commit/2c247c3). An early display stall had been blamed on video in an overlay plane, so overlays were off. In fact `scale_with_gpu`, on since the first commit, sent every scaled layer to the GPU, and drm_hwcomposer could not import the three-plane YV12 buffers from minigbm until two backports ([1](https://github.com/Erica4fr/android_external_drm_hwcomposer/commit/24b5078), [2](https://github.com/Erica4fr/android_external_drm_hwcomposer/commit/3a8642c)). Then the TV showed green artifacts as a video closed: the 4.19 kernel handed out the HVS line buffer in pixels while the hardware counts pairs of pixels, so a second scaled plane landed in the wrong place ([LBM fix](https://github.com/Erica4fr/android_kernel_brcm_rpi/commit/ee8ca2868), plus a [PixelValve FIFO fix](https://github.com/Erica4fr/android_kernel_brcm_rpi/commit/40db3b50a) as a precaution). Now the HVS scales the video and the GPU, which took about 304 interrupts per second during playback, does nothing.
 
 The Pi 3 has no USB device mode, so plain adb over USB was never an option. The tools built along the way are described in [docs/debugging-toolkit.md](docs/debugging-toolkit.md).
 
@@ -59,12 +60,12 @@ Each commit message says what was broken, what changed and how it was tested.
 
 | Fork | Branch | Commits |
 |---|---|---|
-| [android_device_brcm_rpi3](https://github.com/Erica4fr/android_device_brcm_rpi3/commits/lineage-17.1-rpi3) | `lineage-17.1-rpi3` | 20 |
-| [android_device_brcm_rpi-common](https://github.com/Erica4fr/android_device_brcm_rpi-common/commits/lineage-17.1-rpi3) | `lineage-17.1-rpi3` | 20 |
-| [android_kernel_brcm_rpi](https://github.com/Erica4fr/android_kernel_brcm_rpi/commits/lineage-17.1-4.19-rpi3) | `lineage-17.1-4.19-rpi3` | 12 |
+| [android_device_brcm_rpi3](https://github.com/Erica4fr/android_device_brcm_rpi3/commits/lineage-17.1-rpi3) | `lineage-17.1-rpi3` | 21 |
+| [android_device_brcm_rpi-common](https://github.com/Erica4fr/android_device_brcm_rpi-common/commits/lineage-17.1-rpi3) | `lineage-17.1-rpi3` | 21 |
+| [android_kernel_brcm_rpi](https://github.com/Erica4fr/android_kernel_brcm_rpi/commits/lineage-17.1-4.19-rpi3) | `lineage-17.1-4.19-rpi3` | 14 |
 | [android_packages_apps_Settings](https://github.com/Erica4fr/android_packages_apps_Settings/commits/lineage-17.1-rpi3) | `lineage-17.1-rpi3` | 3 |
 | [android_external_minigbm](https://github.com/Erica4fr/android_external_minigbm/commits/lineage-17.1-rpi3) | `lineage-17.1-rpi3` | 2 |
-| [android_external_drm_hwcomposer](https://github.com/Erica4fr/android_external_drm_hwcomposer/commits/lineage-17.1-rpi3) | `lineage-17.1-rpi3` | 1 (an upstream backport) |
+| [android_external_drm_hwcomposer](https://github.com/Erica4fr/android_external_drm_hwcomposer/commits/lineage-17.1-rpi3) | `lineage-17.1-rpi3` | 3 (upstream backports) |
 | [android_packages_apps_Camera2](https://github.com/Erica4fr/android_packages_apps_Camera2/commits/lineage-17.1-rpi3) | `lineage-17.1-rpi3` | 1 (an upstream backport) |
 | [android_frameworks_av](https://github.com/Erica4fr/android_frameworks_av/commits/lineage-17.1-rpi3) | `lineage-17.1-rpi3` | 1 (an upstream fix, ported) |
 | [android_system_extras_su](https://github.com/Erica4fr/android_system_extras_su/commits/lineage-17.1-rpi3) | `lineage-17.1-rpi3` | 4 (the LineageOS 17.0 su, adapted) |
@@ -82,7 +83,7 @@ To build it, follow the [manifest README](https://github.com/Erica4fr/android_lo
 
 ## Credits
 
-The starting point is [lineage-rpi](https://github.com/lineage-rpi) by KonstaKANG and [LineageOS](https://github.com/LineageOS); their commits keep their authorship in the forks. So do the upstream fixes I backported, by Roman Stratiienko (drm_hwcomposer), Patrick Pun (Camera2) and Shuzhen Wang (cameraserver). alsa-lib's `iec958` plugin documents the HDMI audio format that the vc4 driver expects.
+The starting point is [lineage-rpi](https://github.com/lineage-rpi) by KonstaKANG and [LineageOS](https://github.com/LineageOS); their commits keep their authorship in the forks. So do the upstream fixes I backported, by Roman Stratiienko (drm_hwcomposer), Dom Cobley (vc4), Patrick Pun (Camera2) and Shuzhen Wang (cameraserver). alsa-lib's `iec958` plugin documents the HDMI audio format that the vc4 driver expects.
 
 ## License
 
