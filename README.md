@@ -1,6 +1,6 @@
-# Android 10 on the Raspberry Pi 3
+# LineageOS 17.1 (Android 10) for the Raspberry Pi 3
 
-Board support for LineageOS 17.1 (Android 10) on the Raspberry Pi 3, rebuilt from public sources.
+Board support for the Raspberry Pi 3, rebuilt from public sources, with a [ready-to-flash image](https://github.com/Erica4fr/rpi3-android10-bsp/releases/latest).
 
 ![Android 10 home screen at 1280x720, the resolution the image starts with](images/home-screen.png)
 
