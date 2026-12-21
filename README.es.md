@@ -6,13 +6,13 @@ Soporte de placa para LineageOS 17.1 (Android 10) en la Raspberry Pi 3, reconstr
 
 El proyecto [lineage-rpi](https://github.com/lineage-rpi) de KonstaKANG publicó LineageOS 17.1 para la Pi 3 y quedó descontinuado en 2020. Su device tree es público, pero una parte del soporte de la placa estaba en un repositorio privado. Una imagen compilada solo con el código público se reiniciaba a los cinco segundos del kernel y volvía al cuadro de colores del firmware, sin mostrar nada más.
 
-Llevé ese árbol hasta un sistema que funciona en una Raspberry Pi 3 Model B v1.2. Aquí cuento cómo encontré y arreglé cada problema; el código está en siete forks.
+Llevé ese árbol hasta un sistema que funciona en una Raspberry Pi 3 Model B v1.2. Aquí cuento cómo encontré y arreglé cada problema; el código está en nueve forks.
 
 ## Estado
 
-Arranca hasta el escritorio en unos 70 s. La imagen sale por HDMI a 1366x768, la resolución nativa de la tele, con barra de navegación y la pantalla siempre encendida. Hay Ethernet, Wi‑Fi (BCM43430) y ratón USB. El sonido sale por HDMI o por el jack de 3,5 mm, y la música y el video se reproducen con los decodificadores por software. Para depurar hay adb por red, logs del arranque en la SD, consola serie y pstore con watchdog. Faltan el Bluetooth, SELinux en modo estricto y la decodificación de video por hardware.
+Arranca hasta el escritorio en unos 70 s. La imagen sale por HDMI a 1366x768, la resolución nativa de la tele, con barra de navegación, la pantalla siempre encendida y OpenGL ES 2.0 en la GPU VC4. Hay Ethernet, Wi‑Fi y Bluetooth (BCM43430), y ratón USB. El sonido sale por HDMI, por el jack de 3,5 mm o por Bluetooth; los micrófonos USB graban, y la música y el video se reproducen con los decodificadores por software. Las webcams USB (UVC) muestran la vista previa y toman fotos. Android tiene 951 MB de RAM (antes 756) y la GPU 384 MB de CMA. Para depurar hay adb por red, logs del arranque en la SD, consola serie, pstore con watchdog y un revisor de imágenes. Faltan compartir Wi‑Fi, el control remoto infrarrojo, SELinux en modo estricto y la decodificación de video por hardware.
 
-Un problema sigue abierto: después de algunos reinicios en caliente, el HDMI de vc4 se traba (`flip_done timed out`) y SurfaceFlinger compone en negro hasta reiniciar el compositor.
+Quedan dos problemas abiertos. La salida de vc4 se traba (`flip_done timed out`) siempre que un video YUV va por un plano overlay, y a veces después de un reinicio en caliente; por eso los overlays están apagados y SurfaceFlinger compone con la GPU. Y la app de cámara se cerró una vez en unas 75 fotos, dentro del driver vc4 de Mesa, justo después de guardar la foto; en pruebas más largas no volvió a pasar.
 
 ## Los casos
 
@@ -25,6 +25,14 @@ Los documentos están en inglés:
 5. [Sin sonido](docs/05-audio.md): no había HAL de audio ni lista de códecs, y el volumen de medios arrancaba en −33 dB.
 6. [Video](docs/06-video.md): el gralloc de vc4 no ofrecía un formato YUV, y después el decodificador no encontraba el mapper de gráficos hasta pasar al VNDK completo.
 
+De los siguientes todavía no hay documento; mientras tanto, los mensajes de commit cuentan cada caso:
+
+7. Bluetooth: el driver en espacio de usuario se caía con el primer byte que perdía el UART, y esta placa no tiene control de flujo hacia el chip. Ahora lo maneja el driver del kernel ([kernel](https://github.com/Erica4fr/android_kernel_brcm_rpi/commit/68a4bd2f2), [rpi3](https://github.com/Erica4fr/android_device_brcm_rpi3/commit/1a7a607)), el FIFO avisa antes y una trama rota ya no deja el Bluetooth muerto varios minutos ([FIFO](https://github.com/Erica4fr/android_kernel_brcm_rpi/commit/931efc6c3), [tramas](https://github.com/Erica4fr/android_kernel_brcm_rpi/commit/c38c416a7)).
+8. [SurfaceFlinger se caía al agotarse la CMA](https://github.com/Erica4fr/android_device_brcm_rpi3/commit/f9b0732): vc4 saca cada búfer de la GPU de memoria contigua, y un fondo de 1920x1920 ocupaba 14 MB. Lo arreglaron un fondo de 16:9 y [384 MB de CMA](https://github.com/Erica4fr/android_device_brcm_rpi3/commit/7dc479b).
+9. [129 MB de RAM sin usar](https://github.com/Erica4fr/android_kernel_brcm_rpi/commit/f79c4eb05): sin highmem, la división 3G/1G le dejaba al kernel 767 de 896 MB. El registro de pánicos [pasó al device tree](https://github.com/Erica4fr/android_kernel_brcm_rpi/commit/f94b19991) y el firmware de la GPU [quedó con 64 MB](https://github.com/Erica4fr/android_device_brcm_rpi3/commit/48d83f9) en lugar de 128.
+10. [Los micrófonos USB hacían abortar la app de grabación](https://github.com/Erica4fr/android_device_brcm_rpi-common/commit/65dbb8e): el HAL de audio primario respondía 0 de búfer de entrada, y Android 10 lo convertía en un desbordamiento.
+11. Webcams USB: el proveedor de cámaras externas ([rpi-common](https://github.com/Erica4fr/android_device_brcm_rpi-common/commit/589d25c)), el uso de cámara en el gralloc ([minigbm](https://github.com/Erica4fr/android_external_minigbm/commit/38478fa)), un backport de AOSP para que la app de cámara acepte cámaras externas ([Camera2](https://github.com/Erica4fr/android_packages_apps_Camera2/commit/3f2275f)) y el port de un arreglo de AOSP para una carrera en `cameraserver` que perdía la webcam en algunos arranques ([frameworks/av](https://github.com/Erica4fr/android_frameworks_av/commit/6bf4a7b)).
+
 La Pi 3 no tiene USB en modo dispositivo, así que adb por USB nunca fue opción. Las herramientas que armé para reemplazarlo están en [docs/debugging-toolkit.md](docs/debugging-toolkit.md).
 
 ## Código
@@ -33,4 +41,4 @@ Cada mensaje de commit explica qué fallaba, qué cambié y cómo lo probé. Los
 
 ## Créditos y licencia
 
-El punto de partida es [lineage-rpi](https://github.com/lineage-rpi), de KonstaKANG, y [LineageOS](https://github.com/LineageOS). En los forks, sus commits conservan su autoría. La documentación y los scripts de este repositorio usan la [licencia MIT](LICENSE); los forks mantienen las suyas: GPL-2.0 para el kernel y Apache 2.0 para los árboles de Android.
+El punto de partida es [lineage-rpi](https://github.com/lineage-rpi), de KonstaKANG, y [LineageOS](https://github.com/LineageOS). En los forks, sus commits conservan su autoría, igual que los arreglos de upstream que porté: de Roman Stratiienko (drm_hwcomposer), Patrick Pun (Camera2) y Shuzhen Wang (`cameraserver`). La documentación y los scripts de este repositorio usan la [licencia MIT](LICENSE); los forks mantienen las suyas: GPL-2.0 para el kernel y Apache 2.0 para los árboles de Android.

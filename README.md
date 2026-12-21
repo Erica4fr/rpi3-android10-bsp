@@ -6,7 +6,7 @@ Board support for LineageOS 17.1 (Android 10) on the Raspberry Pi 3, rebuilt fro
 
 KonstaKANG's [lineage-rpi](https://github.com/lineage-rpi) project shipped LineageOS 17.1 for the Pi 3 and was discontinued in 2020. Its device tree is public, but part of the board support lived in a private repository. An image built from the public sources reset to the firmware's rainbow screen five seconds into the kernel and never drew anything else.
 
-I took that tree to a working system on a Raspberry Pi 3 Model B v1.2. This repository explains how each problem was found and fixed. The code itself lives in seven forks, linked below.
+I took that tree to a working system on a Raspberry Pi 3 Model B v1.2. This repository explains how each problem was found and fixed. The code itself lives in nine forks, linked below.
 
 [Resumen en español](README.es.md)
 
@@ -15,14 +15,20 @@ I took that tree to a working system on a Raspberry Pi 3 Model B v1.2. This repo
 | Area | State |
 |---|---|
 | Boot | Reaches the home screen in about 70 s |
-| Display | HDMI at the TV's native 1366x768, navigation bar, screen always on |
+| Display | HDMI at the TV's native 1366x768, navigation bar, screen always on, OpenGL ES 2.0 on the VC4 GPU |
 | Network | Ethernet and Wi-Fi (BCM43430) |
-| Audio and video | HDMI or the 3.5 mm jack; music and video through the software decoders |
+| Bluetooth | BCM43430 through the kernel driver and the btlinux HAL; pairing and A2DP audio tested with a PC |
+| Audio and video | HDMI, the 3.5 mm jack or Bluetooth; USB microphones; music and video through the software decoders |
+| Camera | USB (UVC) webcams: preview and photos |
+| Memory | 951 MB for Android (it was 756) and 384 MB of CMA for the GPU |
 | Input | USB mouse |
-| Debugging | adb over the network, boot logs on the SD card, serial console, pstore with a hardware watchdog |
-| Not done yet | Bluetooth, SELinux in enforcing mode, hardware video decoding |
+| Debugging | adb over the network, boot logs on the SD card, serial console, pstore with a hardware watchdog, an image checker |
+| Not done yet | Wi-Fi hotspot, IR remote, SELinux in enforcing mode, hardware video decoding |
 
-Known issue: after some warm reboots the vc4 display pipeline stalls (`flip_done timed out`) and SurfaceFlinger composes black until the composer is restarted. The cause is still open.
+Known issues:
+
+- The vc4 display pipeline can stall (`flip_done timed out`): every time with YUV video on an overlay plane, and now and then after a warm reboot. Overlay planes are off, so SurfaceFlinger composes on the GPU. The cause is still open.
+- The camera app crashed once in about 75 photos, inside Mesa's vc4 driver, right after saving a picture. It hasn't come back in longer runs.
 
 ## The problems, in the order they showed up
 
@@ -33,6 +39,14 @@ Known issue: after some warm reboots the vc4 display pipeline stalls (`flip_done
 5. [No sound](docs/05-audio.md). No audio HAL, no codec list, and media volume starting at −33 dB.
 6. [Video](docs/06-video.md). A YUV format the vc4 gralloc didn't offer, then a graphics mapper the decoder couldn't load until the build moved to the full VNDK.
 
+The write-ups for the next ones are still to come; until then, the commit messages tell each story.
+
+7. Bluetooth. The userspace driver crashed on the first byte the UART lost, and this board has no flow control to the chip. The kernel driver now owns the chip ([kernel](https://github.com/Erica4fr/android_kernel_brcm_rpi/commit/68a4bd2f2), [rpi3](https://github.com/Erica4fr/android_device_brcm_rpi3/commit/1a7a607)), the RX FIFO raises its interrupt earlier, and a broken frame no longer takes Bluetooth down for minutes ([FIFO](https://github.com/Erica4fr/android_kernel_brcm_rpi/commit/931efc6c3), [stale frames](https://github.com/Erica4fr/android_kernel_brcm_rpi/commit/c38c416a7)).
+8. [SurfaceFlinger crashed when the GPU ran out of CMA](https://github.com/Erica4fr/android_device_brcm_rpi3/commit/f9b0732). vc4 takes every GPU buffer from contiguous memory, and a 1920x1920 wallpaper used 14 MB of it; a 16:9 wallpaper and [384 MB of CMA](https://github.com/Erica4fr/android_device_brcm_rpi3/commit/7dc479b) fixed it.
+9. [129 MB of RAM went unused](https://github.com/Erica4fr/android_kernel_brcm_rpi/commit/f79c4eb05). Without highmem, the 3G/1G memory split left the kernel 767 of 896 MB. The ramoops region [moved to the device tree](https://github.com/Erica4fr/android_kernel_brcm_rpi/commit/f94b19991) and the GPU firmware [got 64 MB](https://github.com/Erica4fr/android_device_brcm_rpi3/commit/48d83f9) instead of 128.
+10. [USB microphones made the recording app abort](https://github.com/Erica4fr/android_device_brcm_rpi-common/commit/65dbb8e). The primary audio HAL answered 0 for the input buffer size, and Android 10 turned that into an integer overflow.
+11. USB webcams. The external camera provider ([rpi-common](https://github.com/Erica4fr/android_device_brcm_rpi-common/commit/589d25c)), camera use in the gralloc ([minigbm](https://github.com/Erica4fr/android_external_minigbm/commit/38478fa)), an AOSP backport so the camera app accepts external cameras ([Camera2](https://github.com/Erica4fr/android_packages_apps_Camera2/commit/3f2275f)), and a port of an AOSP race fix in cameraserver that lost the webcam on some boots ([frameworks/av](https://github.com/Erica4fr/android_frameworks_av/commit/6bf4a7b)).
+
 The Pi 3 has no USB device mode, so plain adb over USB was never an option. The tools built along the way are described in [docs/debugging-toolkit.md](docs/debugging-toolkit.md).
 
 ## Code
@@ -41,13 +55,15 @@ Each commit message says what was broken, what changed and how it was tested.
 
 | Fork | Branch | Commits |
 |---|---|---|
-| [android_device_brcm_rpi3](https://github.com/Erica4fr/android_device_brcm_rpi3/commits/lineage-17.1-rpi3) | `lineage-17.1-rpi3` | 11 |
-| [android_device_brcm_rpi-common](https://github.com/Erica4fr/android_device_brcm_rpi-common/commits/lineage-17.1-rpi3) | `lineage-17.1-rpi3` | 12 |
-| [android_kernel_brcm_rpi](https://github.com/Erica4fr/android_kernel_brcm_rpi/commits/lineage-17.1-4.19-rpi3) | `lineage-17.1-4.19-rpi3` | 5 |
+| [android_device_brcm_rpi3](https://github.com/Erica4fr/android_device_brcm_rpi3/commits/lineage-17.1-rpi3) | `lineage-17.1-rpi3` | 20 |
+| [android_device_brcm_rpi-common](https://github.com/Erica4fr/android_device_brcm_rpi-common/commits/lineage-17.1-rpi3) | `lineage-17.1-rpi3` | 16 |
+| [android_kernel_brcm_rpi](https://github.com/Erica4fr/android_kernel_brcm_rpi/commits/lineage-17.1-4.19-rpi3) | `lineage-17.1-4.19-rpi3` | 12 |
 | [android_packages_apps_Settings](https://github.com/Erica4fr/android_packages_apps_Settings/commits/lineage-17.1-rpi3) | `lineage-17.1-rpi3` | 1 |
-| [android_external_minigbm](https://github.com/Erica4fr/android_external_minigbm/commits/lineage-17.1-rpi3) | `lineage-17.1-rpi3` | 1 |
+| [android_external_minigbm](https://github.com/Erica4fr/android_external_minigbm/commits/lineage-17.1-rpi3) | `lineage-17.1-rpi3` | 2 |
 | [android_external_drm_hwcomposer](https://github.com/Erica4fr/android_external_drm_hwcomposer/commits/lineage-17.1-rpi3) | `lineage-17.1-rpi3` | 1 (an upstream backport) |
-| [android_local_manifest](https://github.com/Erica4fr/android_local_manifest/commits/lineage-17.1-rpi3) | `lineage-17.1-rpi3` | 4 |
+| [android_packages_apps_Camera2](https://github.com/Erica4fr/android_packages_apps_Camera2/commits/lineage-17.1-rpi3) | `lineage-17.1-rpi3` | 1 (an upstream backport) |
+| [android_frameworks_av](https://github.com/Erica4fr/android_frameworks_av/commits/lineage-17.1-rpi3) | `lineage-17.1-rpi3` | 1 (an upstream fix, ported) |
+| [android_local_manifest](https://github.com/Erica4fr/android_local_manifest/commits/lineage-17.1-rpi3) | `lineage-17.1-rpi3` | 6 |
 
 To build it, follow the [manifest README](https://github.com/Erica4fr/android_local_manifest/tree/lineage-17.1-rpi3#building).
 
@@ -56,10 +72,11 @@ To build it, follow the [manifest README](https://github.com/Erica4fr/android_lo
 - Raspberry Pi 3 Model B v1.2 with the official 2.5 A power supply, connected over HDMI to a 1366x768 TV.
 - Builds on Ubuntu 22.04 under WSL 2. The source tree plus `out/` takes about 100 GB.
 - A PL2303 USB-TTL adapter for the serial console. Its TX line is 5 V, so it is wired for receiving only.
+- Tested with a FIFINE USB microphone, a Logitech C525 webcam and a Windows PC as the Bluetooth audio sink.
 
 ## Credits
 
-The starting point is [lineage-rpi](https://github.com/lineage-rpi) by KonstaKANG and [LineageOS](https://github.com/LineageOS); their commits keep their authorship in the forks. alsa-lib's `iec958` plugin documents the HDMI audio format that the vc4 driver expects.
+The starting point is [lineage-rpi](https://github.com/lineage-rpi) by KonstaKANG and [LineageOS](https://github.com/LineageOS); their commits keep their authorship in the forks. So do the upstream fixes I backported, by Roman Stratiienko (drm_hwcomposer), Patrick Pun (Camera2) and Shuzhen Wang (cameraserver). alsa-lib's `iec958` plugin documents the HDMI audio format that the vc4 driver expects.
 
 ## License
 
