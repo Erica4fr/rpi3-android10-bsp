@@ -71,6 +71,7 @@ check "hci_bcm drops stale partial frames" grep -qa "dropping stale partial fram
 check "384 MB of CMA for the GPU" grep -q "cma=384M" "$B/cmdline.txt"
 # Without highmem, the 3G/1G split left 129 MB of the 896 MB unused
 check "kernel maps all RAM as low memory (VMSPLIT_3G_OPT)" grep -q "^CONFIG_VMSPLIT_3G_OPT=y" "$PRODUCT/obj/KERNEL_OBJ/.config"
+check "kernel has fq_codel" grep -q "^CONFIG_NET_SCH_FQ_CODEL=y" "$PRODUCT/obj/KERNEL_OBJ/.config"
 check "ramoops region in the device tree" grep -qa "ramoops@2ff00000" "$B/bcm2710-rpi-3-b.dtb"
 check "no RAM limit in cmdline.txt" lacks " mem=" "$B/cmdline.txt"
 check "64 MB for the GPU firmware" grep -q "^gpu_mem=64$" "$B/config.txt"
@@ -91,6 +92,7 @@ check "Wi-Fi hotspot on wlan0" array_has "$S/system/framework/framework-res.apk"
 check "16:9 default wallpaper (1080 px high)" png_height "$S/system/framework/framework-res.apk" res/drawable-sw720dp-nodpi-v13/default_wallpaper.png 1080
 check "netd hook for hotspot priority" test -x "$S/system/bin/oem-iptables-init.sh"
 check "hotspot downloads go best effort" grep -q -- "--ctdir REPLY" "$S/system/bin/oem-iptables-init.sh"
+check "hotspot downloads shaped under the link rate" grep -q "htb rate 34mbit" "$S/system/bin/oem-iptables-init.sh"
 check "su for root access in Developer options" test -x "$S/system/bin/su"
 check "su daemon in the su domain" grep -q "seclabel u:r:su:s0" "$S/system/etc/init/superuser.rc"
 check "Root access option in Settings" resource "$S/system/product/priv-app/Settings/Settings.apk" root_access "Root access"
