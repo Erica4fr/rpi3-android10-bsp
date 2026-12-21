@@ -23,7 +23,7 @@ Without flow control, bytes will be lost now and then. The HAL's H4 parser abort
 
 That took a device tree node at 921600 baud ([commit](https://github.com/Erica4fr/android_kernel_brcm_rpi/commit/68a4bd2f2)), `CONFIG_SERIAL_DEV_CTRL_TTYPORT` so that serdev claims the port, and the chip's patch file built into the kernel, because `hci_bcm` asks for it before `/vendor` is mounted ([commit](https://github.com/Erica4fr/android_kernel_brcm_rpi/commit/faa1bd132)). On the Android side: the `btlinux` HAL, `ueventd` rules for the new `rfkill` path ([commit](https://github.com/Erica4fr/android_device_brcm_rpi3/commit/1a7a607)), and the A2DP audio module ([commit](https://github.com/Erica4fr/android_device_brcm_rpi-common/commit/571d9b3)).
 
-I tried backporting the patches that read the Bluetooth address from the device tree, then took them out: the firmware leaves that property empty, and an all-zero address left the controller stuck in setup. They weren't needed anyway, since the chip already reports `B8:27:EB:8F:41:4D`, the same address Raspberry Pi OS derives from the serial number.
+I tried backporting the patches that read the Bluetooth address from the device tree, then took them out: the firmware leaves that property empty, and an all-zero address left the controller stuck in setup. They weren't needed anyway, since the chip already reports `B8:27:EB:XX:XX:XX` (last three bytes hidden), the same address Raspberry Pi OS derives from the serial number.
 
 ## Layer 2: the console overran the UART
 
