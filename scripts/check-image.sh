@@ -51,6 +51,11 @@ mount -o ro /dev/mapper/${LOOP}p3 "$V"
 
 echo "cmdline.txt: $(cat "$B/cmdline.txt")"
 echo "resolution.txt: $(cat "$B/resolution.txt" 2>/dev/null)"
+if [ -f "$S/adb_keys" ]; then
+    echo "adb_keys: a computer's adb key is built in; do not share this image"
+else
+    echo "adb_keys: none built in"
+fi
 
 echo "--- boot partition and kernel"
 check "cmdline.txt is a single line" test "$(wc -l < "$B/cmdline.txt")" -le 1

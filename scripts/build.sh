@@ -8,7 +8,8 @@
 # Environment:
 #   LINEAGE_TOP   source tree (default: ~/android/lineage)
 #   RPI_ADB_KEYS  adb public key trusted by debug builds
-#                 (default: ~/.android/adbkey.pub, if it exists)
+#                 (default: ~/.android/adbkey.pub, if it exists;
+#                 "none" for an image you share, so no computer is trusted)
 
 TOP=${LINEAGE_TOP:-$HOME/android/lineage}
 LOG="$(dirname "$TOP")/${1:-build}.log"
@@ -18,7 +19,9 @@ cd "$TOP" || exit 1
 
 export LC_ALL=C               # Android 10's prebuilt flex and bison fail with the Ubuntu 22.04 locale
 export PATH="$HOME/bin:$PATH" # repo
-if [ -z "${RPI_ADB_KEYS:-}" ] && [ -f "$HOME/.android/adbkey.pub" ]; then
+if [ "${RPI_ADB_KEYS:-}" = none ]; then
+    unset RPI_ADB_KEYS
+elif [ -z "${RPI_ADB_KEYS:-}" ] && [ -f "$HOME/.android/adbkey.pub" ]; then
     export RPI_ADB_KEYS="$HOME/.android/adbkey.pub"
 fi
 
