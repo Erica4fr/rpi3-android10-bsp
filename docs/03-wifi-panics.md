@@ -48,9 +48,9 @@ With Ethernet unplugged, `wlan0` connects, gets an address over DHCP and becomes
 
 ## What I should have searched first
 
-Both crashes were already fixed in mainline Linux, and both fixes have CVE numbers:
+Both crashes were already fixed in mainline Linux, under two CVE numbers that don't map one to one onto my two panics:
 
-- [CVE-2025-40321](https://nvd.nist.gov/vuln/detail/CVE-2025-40321), "wifi: brcmfmac: fix crash while sending Action Frames in standalone AP Mode", published in December 2025. It's the first panic: the driver used the P2P device vif without checking it, and the upstream fix sends the frame on the interface that asked for it, the same approach I took.
-- [CVE-2026-90345](https://security-tracker.debian.org/CVE-2026-90345), about P2P action frame handling paths that assumed the P2P device interface always existed.
+- [CVE-2026-90345](https://www.cve.org/CVERecord?id=CVE-2026-90345), "wifi: brcmfmac: fix P2P action frame handling without device vif", published in September 2026, covers the first panic. Its fix checks the P2P device's saved IEs before using them for the peer channel search, which is the NULL read of `saved_ie`. It also makes the action frame abort fall back to the primary vif; that function doesn't exist yet in 4.19.
+- [CVE-2025-40321](https://www.cve.org/CVERecord?id=CVE-2025-40321), "wifi: brcmfmac: fix crash while sending Action Frames in standalone AP Mode", published in December 2025, fixes two things. It always sends the `actframe` IOVAR on the vif of the interface that asked for the frame, so with no P2P interface it goes out on the AP one. That is the other half of my first fix, which only does it when there is no P2P device. It also moves `init_completion()` for `send_af_done` from `brcmf_p2p_create_p2pdev()` to `brcmf_p2p_attach()`, which is the second panic. My fix moves that one and the three other initializations as well.
 
 The 4.19 tree simply predates them. I found them only after writing my own patches. Searching a CVE database for the file name (`brcmfmac/p2p.c`) or the mailing list for the function in the panic would have turned them up in minutes. Since then, before writing code for a bug, I first search older trees for the same board, AOSP, the kernel mailing lists and CVE databases, and the history of the file in newer Raspberry Pi kernels, and I note in each case what I searched.
