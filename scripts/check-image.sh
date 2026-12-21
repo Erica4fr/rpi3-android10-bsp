@@ -106,6 +106,9 @@ check "sshd accepts keys from /data" grep -qx "StrictModes no" "$S/system/etc/ss
 check "SSH server switch in Settings" resource "$S/system/product/priv-app/Settings/Settings.apk" ssh_server_title "SSH server"
 check "right mouse button goes back" grep -q "^ro.input.right_button_back=1$" "$S/system/build.prop"
 check "input reader reads ro.input.right_button_back" grep -qa "ro.input.right_button_back" "$S/system/lib/libinputreader.so"
+check "init.d runner" test -x "$S/system/bin/sysinit"
+check "init.d runner starts in the su domain" grep -q "seclabel u:r:su:s0" "$S/system/etc/init/sysinit.rc"
+check "init.d scripts are executable" test -x "$S/system/etc/init.d/90userinit"
 
 echo "--- vendor"
 check "/data mounted by device path" grep -q "^/dev/block/mmcblk0p4 " "$V/etc/fstab.rpi3"
