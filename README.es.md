@@ -6,7 +6,7 @@ Soporte de placa para la Raspberry Pi 3, reconstruido desde el código público,
 
 El proyecto [lineage-rpi](https://github.com/lineage-rpi) de KonstaKANG publicó LineageOS 17.1 para la Pi 3 y quedó descontinuado en 2020. Su device tree es público, pero una parte del soporte de la placa estaba en un repositorio privado. Una imagen compilada solo con el código público se reiniciaba a los cinco segundos del kernel y volvía al cuadro de colores del firmware, sin mostrar nada más.
 
-Llevé ese árbol hasta un sistema que funciona en una Raspberry Pi 3 Model B v1.2. Aquí cuento cómo encontré y arreglé cada problema; el código está en trece forks.
+Llevé ese árbol hasta un sistema que funciona en una Raspberry Pi 3 Model B v1.2. Aquí cuento cómo encontré y arreglé cada problema; el código está en catorce forks.
 
 **Para instalarla** sin compilar nada, sigue la [guía de instalación](docs/instalar.md).
 
@@ -75,3 +75,5 @@ Cada mensaje de commit explica qué fallaba, qué cambié y cómo lo probé. Los
 ## Créditos y licencia
 
 El punto de partida es [lineage-rpi](https://github.com/lineage-rpi), de KonstaKANG, y [LineageOS](https://github.com/LineageOS). En los forks, sus commits conservan su autoría, igual que los arreglos de upstream que porté: de Roman Stratiienko (drm_hwcomposer), Dom Cobley (vc4), Patrick Pun (Camera2) y Shuzhen Wang (`cameraserver`). Los árboles de Rockchip para TV boxes mostraron dónde convertir el botón derecho en Atrás. La documentación y los scripts de este repositorio usan la [licencia MIT](LICENSE); los forks mantienen las suyas: GPL-2.0 para el kernel y Apache 2.0 para los árboles de Android.
+
+La imagen trae además firmware y librerías propietarios que ninguna de esas licencias cubre: el firmware de arranque de la Pi (`LICENCE.broadcom`), el del Wi‑Fi y el Bluetooth (`LICENCE.broadcom_bcm43xx` y `LICENCE.cypress`, las tres en la partición `boot`) y Widevine, el DRM que necesitan las apps de streaming, que ninguna licencia permite redistribuir.

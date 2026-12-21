@@ -6,7 +6,7 @@ Board support for the Raspberry Pi 3, rebuilt from public sources, with a [ready
 
 KonstaKANG's [lineage-rpi](https://github.com/lineage-rpi) project shipped LineageOS 17.1 for the Pi 3 and was discontinued in 2020. Its device tree is public, but part of the board support lived in a private repository. An image built from the public sources reset to the firmware's rainbow screen five seconds into the kernel and never drew anything else.
 
-I took that tree to a working system on a Raspberry Pi 3 Model B v1.2. This repository explains how each problem was found and fixed. The code itself lives in thirteen forks, linked below.
+I took that tree to a working system on a Raspberry Pi 3 Model B v1.2. This repository explains how each problem was found and fixed. The code itself lives in fourteen forks, linked below.
 
 **To install it**, without building anything, follow [docs/install.md](docs/install.md).
 
@@ -93,8 +93,8 @@ Each commit message says what was broken, what changed and how it was tested.
 
 | Fork | Branch | Commits |
 |---|---|---|
-| [android_device_brcm_rpi3](https://github.com/Erica4fr/android_device_brcm_rpi3/commits/lineage-17.1-rpi3) | `lineage-17.1-rpi3` | 21 |
-| [android_device_brcm_rpi-common](https://github.com/Erica4fr/android_device_brcm_rpi-common/commits/lineage-17.1-rpi3) | `lineage-17.1-rpi3` | 25 |
+| [android_device_brcm_rpi3](https://github.com/Erica4fr/android_device_brcm_rpi3/commits/lineage-17.1-rpi3) | `lineage-17.1-rpi3` | 22 |
+| [android_device_brcm_rpi-common](https://github.com/Erica4fr/android_device_brcm_rpi-common/commits/lineage-17.1-rpi3) | `lineage-17.1-rpi3` | 27 |
 | [android_kernel_brcm_rpi](https://github.com/Erica4fr/android_kernel_brcm_rpi/commits/lineage-17.1-4.19-rpi3) | `lineage-17.1-4.19-rpi3` | 15 |
 | [android_packages_apps_Settings](https://github.com/Erica4fr/android_packages_apps_Settings/commits/lineage-17.1-rpi3) | `lineage-17.1-rpi3` | 3 |
 | [android_external_minigbm](https://github.com/Erica4fr/android_external_minigbm/commits/lineage-17.1-rpi3) | `lineage-17.1-rpi3` | 2 |
@@ -105,7 +105,8 @@ Each commit message says what was broken, what changed and how it was tested.
 | [android_external_openssh](https://github.com/Erica4fr/android_external_openssh/commits/lineage-17.1-rpi3) | `lineage-17.1-rpi3` | 1 |
 | [android_hardware_interfaces](https://github.com/Erica4fr/android_hardware_interfaces/commits/lineage-17.1-rpi3) | `lineage-17.1-rpi3` | 1 |
 | [android_frameworks_native](https://github.com/Erica4fr/android_frameworks_native/commits/lineage-17.1-rpi3) | `lineage-17.1-rpi3` | 1 |
-| [android_local_manifest](https://github.com/Erica4fr/android_local_manifest/commits/lineage-17.1-rpi3) | `lineage-17.1-rpi3` | 9 |
+| [proprietary_vendor_brcm](https://github.com/Erica4fr/proprietary_vendor_brcm/commits/lineage-17.1-rpi3) | `lineage-17.1-rpi3` | 2 (unused blobs out, firmware licences in) |
+| [android_local_manifest](https://github.com/Erica4fr/android_local_manifest/commits/lineage-17.1-rpi3) | `lineage-17.1-rpi3` | 11 |
 
 To build it, follow the [manifest README](https://github.com/Erica4fr/android_local_manifest/tree/lineage-17.1-rpi3#building).
 
@@ -123,3 +124,5 @@ The starting point is [lineage-rpi](https://github.com/lineage-rpi) by KonstaKAN
 ## License
 
 The documentation and scripts in this repository are under the [MIT license](LICENSE). The forks keep their own licenses: GPL-2.0 for the kernel and Apache 2.0 for the Android trees.
+
+The image also carries proprietary firmware and libraries, which none of those licenses cover: the Raspberry Pi boot firmware (`LICENCE.broadcom`), the Wi-Fi and Bluetooth firmware (`LICENCE.broadcom_bcm43xx` and `LICENCE.cypress`, all three on the boot partition) and Widevine, the DRM that streaming apps need, which no license allows redistributing.
