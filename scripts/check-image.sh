@@ -80,6 +80,7 @@ check "kernel has fq_codel" grep -q "^CONFIG_NET_SCH_FQ_CODEL=y" "$PRODUCT/obj/K
 check "ramoops region in the device tree" grep -qa "ramoops@2ff00000" "$B/bcm2710-rpi-3-b.dtb"
 check "no RAM limit in cmdline.txt" lacks " mem=" "$B/cmdline.txt"
 check "64 MB for the GPU firmware" grep -q "^gpu_mem=64$" "$B/config.txt"
+check "Wi-Fi and Bluetooth firmware licences on the boot partition" test -f "$B/LICENCE.broadcom_bcm43xx" -a -f "$B/LICENCE.cypress"
 
 echo "--- system"
 check "/boot mount point" test -d "$S/boot"
@@ -136,6 +137,8 @@ check "btlinux Bluetooth HAL" test -f "$V/bin/hw/android.hardware.bluetooth@1.0-
 check "no libbt Bluetooth HAL left" test ! -e "$V/etc/init/android.hardware.bluetooth@1.0-service.rc"
 check "IBluetoothHci declared in the manifest" grep -q "<name>IBluetoothHci</name>" "$V/etc/vintf/manifest.xml"
 check "Bluetooth feature" test -f "$V/etc/permissions/android.hardware.bluetooth.xml"
+check "firmware licences next to the Bluetooth firmware" test -f "$V/firmware/brcm/LICENCE.broadcom_bcm43xx" -a -f "$V/firmware/brcm/LICENCE.cypress"
+check "no unused Android Things graphics libraries" test ! -e "$V/lib/hw/gralloc.rpi.so" -a ! -e "$V/lib/hw/hwcomposer.rpi.so"
 check "Bluetooth not listed as unavailable" lacks "android.hardware.bluetooth" "$V/etc/permissions/rpi_unavailable_features.xml"
 check "A2DP in the audio policy" grep -q "a2dp_audio_policy_configuration.xml" "$V/etc/audio_policy_configuration.xml"
 check "function keys as Android buttons" grep -q "^key 59    HOME$" "$V/usr/keylayout/Generic.kl"
