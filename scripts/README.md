@@ -21,6 +21,19 @@ sudo scripts/check-image.sh $IMG-debug.img ~/android/lineage
 scripts/compress.sh $IMG-debug.img
 ```
 
+## An image to share
+
+`build.sh` trusts the build machine's adb key whenever `~/.android/adbkey.pub` exists, and the build records the host name. For an image other people will use:
+
+```bash
+scripts/build.sh installclean installclean
+RPI_ADB_KEYS=none BUILD_HOSTNAME=android-build scripts/build.sh build
+sudo scripts/make-image.sh ~/android/lineage
+sudo scripts/check-image.sh ~/android/images/lineage-17.1-$(date +%Y%m%d)-rpi3.img ~/android/lineage
+```
+
+`check-image.sh` should print `adb_keys: none built in`. Skip `debug-image.sh`: without it the image starts at 1280x720 and has no debug options in `cmdline.txt`.
+
 Notes:
 
 - When a module is dropped from the build, its old files stay in `out/` and end up in the next image. Run `scripts/build.sh installclean installclean` before building.
