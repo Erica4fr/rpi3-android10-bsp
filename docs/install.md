@@ -8,7 +8,7 @@ This guide is for anyone who has a Raspberry Pi 3 and an old TV and wants Androi
 
 - A **Raspberry Pi 3 Model B**. The image also carries the device tree for the 3 B+, but it was only tested on a 3 B v1.2.
 - Its power supply (5 V, 2.5 A). Weak supplies cause random freezes.
-- A **microSD card of 8 GB or more**. The image is 7 GB; anything beyond that stays unused.
+- A **microSD card of 8 GB or more**. The image is 7 GB and leaves about 5 GB for apps and data; to use the rest of a bigger card, see [Using the whole card](#using-the-whole-card).
 - A TV or monitor with **HDMI**.
 - A USB **keyboard and mouse**. A wireless combo with its own USB receiver works; the build was tested with a Logitech K400 Plus.
 - A network: Ethernet or Wi-Fi.
@@ -39,6 +39,17 @@ Put the card in the Pi, connect HDMI, keyboard, mouse and network, then plug in 
 Put the card in a computer. A small drive named `boot` appears. Open `resolution.txt` with a text editor and write the resolution you want on a single line, for example `1366x768`. Leave the file empty to use the TV's preferred mode.
 
 1280x720 and 1366x768 were tested. Higher resolutions, such as 1920x1080, weren't, and the GPU has limited memory, so if the picture fails to come up, go back to `1280x720`.
+
+### Using the whole card
+
+The partition for apps and data (`userdata`, the last one) doesn't grow by itself: on a 32 GB card about 25 GB stay unused. I recommend growing it with [GParted](https://gparted.org) on a computer with Linux. From Windows or macOS you can boot a GParted Live or Ubuntu USB stick.
+
+1. Back up anything you care about on the Pi. Resizing doesn't erase data, but a power cut halfway through can.
+2. Put the card in the computer and open GParted. At the top right, choose the card (check its size, so you don't pick your own disk).
+3. Right-click the last partition, `ext4` with the label `userdata`, and choose **Resize/Move**. Drag its right edge to the end and click **Resize/Move**.
+4. Click **Apply** (the green check mark) and wait until it finishes.
+
+Android sees the new size on the next boot. Two notes: this wasn't tested with this image, and after resizing, `/data` can no longer be encrypted, because there is no room left for the encryption footer at the end of the partition. This build doesn't encrypt it, so nothing changes unless you turn encryption on later.
 
 ## 4. Using it with a keyboard and mouse
 

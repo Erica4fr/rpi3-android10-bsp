@@ -8,7 +8,7 @@ Esta guía es para quien tiene una Raspberry Pi 3 y una tele vieja y quiere pone
 
 - Una Raspberry Pi 3 Model B. La imagen trae también el árbol de dispositivo de la 3 B+, pero solo se probó en una 3 B v1.2.
 - Su fuente de poder (5 V, 2,5 A). Con una fuente débil la Pi se congela sin motivo aparente.
-- Una tarjeta microSD de 8 GB o más. La imagen ocupa 7 GB; lo que sobre queda sin usar.
+- Una tarjeta microSD de 8 GB o más. La imagen ocupa 7 GB y deja unos 5 GB para apps y datos; para usar el resto de una tarjeta más grande, ver [Usar toda la tarjeta](#usar-toda-la-tarjeta).
 - Una tele o monitor con HDMI.
 - Teclado y ratón USB. Sirve un combo inalámbrico con su propio receptor USB; se probó con un Logitech K400 Plus.
 - Red: cable Ethernet o Wi‑Fi.
@@ -39,6 +39,17 @@ Mete la tarjeta en la Pi, conecta el HDMI, el teclado, el ratón y la red, y al 
 Mete la tarjeta en una computadora. Aparece una unidad pequeña llamada `boot`. Abre `resolution.txt` con un editor de texto y escribe la resolución en una sola línea, por ejemplo `1366x768`. Si dejas el archivo vacío, se usa el modo que prefiera la tele.
 
 Se probaron 1280x720 y 1366x768. Las más altas, como 1920x1080, no se probaron. La GPU tiene poca memoria: si no aparece imagen, vuelve a `1280x720`.
+
+### Usar toda la tarjeta
+
+La partición de apps y datos (`userdata`, la última) no crece sola: en una tarjeta de 32 GB quedan unos 25 GB sin usar. Recomiendo agrandarla con [GParted](https://gparted.org) en una computadora con Linux. Desde Windows o macOS se puede arrancar una memoria USB con GParted Live o Ubuntu.
+
+1. Respalda lo que te importe de la Pi. Cambiar el tamaño no borra los datos, pero un corte de luz a la mitad sí puede.
+2. Mete la tarjeta en la computadora y abre GParted. Arriba a la derecha, elige la tarjeta. Fíjate en el tamaño para no elegir tu propio disco.
+3. Haz clic derecho en la última partición, `ext4` con la etiqueta `userdata`, y elige **Resize/Move**. Arrastra su borde derecho hasta el final y haz clic en **Resize/Move**.
+4. Haz clic en **Apply** (la marca verde) y espera a que termine.
+
+Android ve el tamaño nuevo en el siguiente arranque. Dos avisos: no se probó con esta imagen, y después de agrandarla ya no se puede cifrar `/data`, porque no queda espacio al final de la partición para los datos del cifrado. Esta versión no la cifra, así que no cambia nada mientras no actives el cifrado.
 
 ## 4. Manejarla con teclado y ratón
 
