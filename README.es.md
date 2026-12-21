@@ -6,13 +6,19 @@ Soporte de placa para LineageOS 17.1 (Android 10) en la Raspberry Pi 3, reconstr
 
 El proyecto [lineage-rpi](https://github.com/lineage-rpi) de KonstaKANG publicó LineageOS 17.1 para la Pi 3 y quedó descontinuado en 2020. Su device tree es público, pero una parte del soporte de la placa estaba en un repositorio privado. Una imagen compilada solo con el código público se reiniciaba a los cinco segundos del kernel y volvía al cuadro de colores del firmware, sin mostrar nada más.
 
-Llevé ese árbol hasta un sistema que funciona en una Raspberry Pi 3 Model B v1.2. Aquí cuento cómo encontré y arreglé cada problema; el código está en once forks.
+Llevé ese árbol hasta un sistema que funciona en una Raspberry Pi 3 Model B v1.2. Aquí cuento cómo encontré y arreglé cada problema; el código está en trece forks.
+
+**Para instalarla** sin compilar nada, sigue la [guía de instalación](docs/instalar.md).
+
+## El proyecto está en pausa
+
+Desde diciembre de 2026 dejé de trabajar en esto por un tiempo. Lo empecé para ver una app de streaming en una tele vieja con la Pi 3 que ya tenía, y la imagen ya lo hace. Todo lo terminado hasta aquí está documentado abajo y en [docs/](docs/). Los issues y las preguntas pueden tardar en tener respuesta.
 
 ## Estado
 
-Arranca hasta el escritorio en unos 70 s. La imagen sale por HDMI a 1366x768, la resolución nativa de la tele, con barra de navegación, la pantalla siempre encendida y OpenGL ES 2.0 en la GPU VC4. Hay Ethernet, Wi‑Fi y Bluetooth (BCM43430), y ratón USB. La Pi comparte su conexión por Wi‑Fi: un cliente baja a unos 30 Mbps, con el cable como salida a internet. El sonido sale por HDMI, por el jack de 3,5 mm o por Bluetooth; los micrófonos USB graban, y la música y el video se reproducen con los decodificadores por software. Las webcams USB (UVC) muestran la vista previa y toman fotos. Android tiene 951 MB de RAM (antes 756) y la GPU 384 MB de CMA. Para depurar hay adb por red, logs del arranque en la SD, consola serie, pstore con watchdog y un revisor de imágenes. Desde las opciones de desarrollador se activan el root (para apps, para adb o para ambos), una terminal local y un servidor SSH. Faltan el control remoto infrarrojo, SELinux en modo estricto y la decodificación de video por hardware.
+Arranca hasta el escritorio en unos 70 s. La imagen sale por HDMI a 1280x720 o al modo que diga `resolution.txt` (se probó 1366x768, la resolución nativa de la tele), con barra de navegación, la pantalla siempre encendida y OpenGL ES 2.0 en la GPU VC4. Si una app pide vertical, la pantalla se queda horizontal. Hay Ethernet, Wi‑Fi y Bluetooth (BCM43430), teclado y ratón USB. F1 a F4, F11 y F12 hacen de Inicio, Atrás, Recientes, Menú y volumen. El botón derecho del ratón vuelve atrás. La Pi comparte su conexión por Wi‑Fi: un cliente baja a unos 30 Mbps, con el cable como salida a internet. El sonido sale por HDMI, por el jack de 3,5 mm o por Bluetooth; los micrófonos USB graban, y la música y el video se reproducen con los decodificadores por software. Las webcams USB (UVC) muestran la vista previa y toman fotos. Trae Widevine L3 para las apps de streaming, y los drivers de GPIO, I2C y SPI para root. Android tiene 951 MB de RAM (antes 756) y la GPU 384 MB de CMA. Para depurar, las imágenes debug traen adb por red, logs del arranque en la SD, consola serie, pstore con watchdog y un revisor de imágenes. Desde las opciones de desarrollador se activan el root (para apps, para adb o para ambos), una terminal local y un servidor SSH. Los scripts de `init.d` corren al arrancar, como en LineageOS hasta la 16.0. Faltan el control remoto infrarrojo, SELinux en modo estricto y la decodificación de video por hardware.
 
-El video va a un plano overlay y lo escala el hardware de pantalla (HVS), así que no ocupa la GPU. Queda un problema abierto: la app de cámara se cerró una vez en unas 195 fotos, dentro del driver vc4 de Mesa, justo después de guardar la foto, y en pruebas más largas no volvió a pasar. Además, una vez la salida de vc4 se trabó (`flip_done timed out`) después de un reinicio en caliente con la tele en reposo; no se repitió.
+El video va a un plano overlay y lo escala el hardware de pantalla (HVS), así que no ocupa la GPU. Queda un problema abierto: la app de cámara se cerró una vez en unas 195 fotos, dentro del driver vc4 de Mesa, justo después de guardar la foto, y en pruebas más largas no volvió a pasar. Además, la salida de vc4 se traba (`flip_done timed out`) hasta reiniciar si la pantalla se apaga y se enciende varias veces en menos de un segundo, como pasa al presionar seguido una tecla de encendido; por eso F5 no es tecla de encendido. Una vez se trabó igual después de un reinicio en caliente con la tele en reposo, y no se repitió.
 
 ## Los casos
 
@@ -28,11 +34,12 @@ Los documentos están en inglés:
 8. [SurfaceFlinger se caía al agotarse la memoria contigua de la GPU](docs/08-cma.md): vc4 saca cada búfer de la GPU de la CMA, y un fondo de 1920x1920 ocupaba 14 MB. Lo arreglaron un fondo de 16:9 y 384 MB de CMA.
 9. [129 MB de RAM que el kernel nunca usaba](docs/09-ram.md): sin highmem, la división 3G/1G le dejaba al kernel 767 de 896 MB. Ahora Android tiene 951 MB.
 10. [Los micrófonos USB hacían abortar la app de grabación](docs/10-usb-microphone.md): el HAL de audio primario respondía 0 de búfer de entrada, y Android 10 lo convertía en un desbordamiento.
-11. [Webcams USB](docs/11-usb-webcam.md): un proveedor de cámaras externas, el uso de cámara en el gralloc, un backport de AOSP en la app de cámara y el port de un arreglo de AOSP para una carrera en `cameraserver`.
+11. [Webcams USB](docs/11-usb-webcam.md): un proveedor de cámaras externas, el uso de cámara en el gralloc, un backport de AOSP en la app de cámara y el port de un arreglo de AOSP para una carrera en `cameraserver`. Después, dos caídas que AOSP todavía tiene: la app de cámara sin cámaras y el proveedor cuando muere `cameraserver`.
 12. [Punto de acceso Wi‑Fi: la cola más lenta y después una cola larga](docs/12-wifi-hotspot.md): las marcas DSCP del proveedor mandaban las descargas a la cola de fondo. Después, la cola del firmware sumaba latencia con carga; la bajó un límite de velocidad un poco por debajo del enlace.
 13. [SSH no aceptaba ninguna llave](docs/13-ssh.md): `StrictModes` rechazaba toda llave guardada en `/data`. Lineage lo había apagado en 2018, pero en un archivo que Android no instala.
 14. [El root para apps había desaparecido](docs/14-root-access.md): el `su` de Lineage 17.0, adaptado a la 17.1, y la opción de la 16.0.
 15. [El video nunca llegaba a un plano overlay de vc4](docs/15-video-overlays.md): la GPU componía todo video hasta dos backports de drm_hwcomposer; después la memoria de líneas del HVS dejaba artefactos verdes. Ahora la GPU no hace nada durante la reproducción.
+16. [Una tele, un teclado y ningún botón](docs/16-tv-input.md): las teclas de función con una distribución de teclado en vendor, el botón derecho como Atrás en el lector de entrada y las apps verticales derechas en una tele horizontal, porque Android 10 quitó la opción que usaba lineage-rpi.
 
 La Pi 3 no tiene USB en modo dispositivo, así que adb por USB nunca fue opción. Las herramientas que armé para reemplazarlo están en [docs/debugging-toolkit.md](docs/debugging-toolkit.md).
 
@@ -42,4 +49,4 @@ Cada mensaje de commit explica qué fallaba, qué cambié y cómo lo probé. Los
 
 ## Créditos y licencia
 
-El punto de partida es [lineage-rpi](https://github.com/lineage-rpi), de KonstaKANG, y [LineageOS](https://github.com/LineageOS). En los forks, sus commits conservan su autoría, igual que los arreglos de upstream que porté: de Roman Stratiienko (drm_hwcomposer), Dom Cobley (vc4), Patrick Pun (Camera2) y Shuzhen Wang (`cameraserver`). La documentación y los scripts de este repositorio usan la [licencia MIT](LICENSE); los forks mantienen las suyas: GPL-2.0 para el kernel y Apache 2.0 para los árboles de Android.
+El punto de partida es [lineage-rpi](https://github.com/lineage-rpi), de KonstaKANG, y [LineageOS](https://github.com/LineageOS). En los forks, sus commits conservan su autoría, igual que los arreglos de upstream que porté: de Roman Stratiienko (drm_hwcomposer), Dom Cobley (vc4), Patrick Pun (Camera2) y Shuzhen Wang (`cameraserver`). Los árboles de Rockchip para TV boxes mostraron dónde convertir el botón derecho en Atrás. La documentación y los scripts de este repositorio usan la [licencia MIT](LICENSE); los forks mantienen las suyas: GPL-2.0 para el kernel y Apache 2.0 para los árboles de Android.
