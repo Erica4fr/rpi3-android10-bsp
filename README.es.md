@@ -2,7 +2,7 @@
 
 Soporte de placa para LineageOS 17.1 (Android 10) en la Raspberry Pi 3, reconstruido desde el código público.
 
-![Escritorio de Android 10 en una tele de 1366x768](images/home-screen.png)
+![Escritorio de Android 10 a 1280x720, la resolución con la que arranca la imagen](images/home-screen.png)
 
 El proyecto [lineage-rpi](https://github.com/lineage-rpi) de KonstaKANG publicó LineageOS 17.1 para la Pi 3 y quedó descontinuado en 2020. Su device tree es público, pero una parte del soporte de la placa estaba en un repositorio privado. Una imagen compilada solo con el código público se reiniciaba a los cinco segundos del kernel y volvía al cuadro de colores del firmware, sin mostrar nada más.
 

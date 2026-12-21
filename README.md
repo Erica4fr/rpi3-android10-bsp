@@ -2,7 +2,7 @@
 
 Board support for LineageOS 17.1 (Android 10) on the Raspberry Pi 3, rebuilt from public sources.
 
-![Android 10 home screen on a 1366x768 TV](images/home-screen.png)
+![Android 10 home screen at 1280x720, the resolution the image starts with](images/home-screen.png)
 
 KonstaKANG's [lineage-rpi](https://github.com/lineage-rpi) project shipped LineageOS 17.1 for the Pi 3 and was discontinued in 2020. Its device tree is public, but part of the board support lived in a private repository. An image built from the public sources reset to the firmware's rainbow screen five seconds into the kernel and never drew anything else.
 
