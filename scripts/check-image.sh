@@ -82,6 +82,8 @@ check "screen never turns off" resource "$S/system/priv-app/SettingsProvider/Set
 check "lock screen disabled" resource "$S/system/priv-app/SettingsProvider/SettingsProvider.apk" def_lockscreen_disabled true
 check "media volume defaults to 15" grep -q "^ro.config.media_vol_default=15" "$S/system/build.prop"
 check "no modem (ro.radio.noril)" grep -q "^ro.radio.noril=1$" "$S/system/build.prop"
+check "layers on vc4 overlay planes" grep -q "^vendor.hwc.drm.use_overlay_planes=1$" "$S/system/build.prop"
+check "the HVS scales layers, not the GPU" grep -q "^vendor.hwc.drm.scale_with_gpu=0$" "$S/system/build.prop"
 # Full VNDK: same-process HALs loaded by media.swcodec find the mapper here
 check "full VNDK (graphics mapper in vndk-sp-29)" test -f "$S/system/lib/vndk-sp-29/android.hardware.graphics.mapper@2.0.so"
 check "A2DP audio module" test -f "$S/system/lib/hw/audio.a2dp.default.so"
@@ -114,6 +116,7 @@ check "ISupplicant declared in the manifest" grep -q "<name>ISupplicant</name>" 
 check "Wi-Fi feature" test -f "$V/etc/permissions/android.hardware.wifi.xml"
 check "hostapd for the Wi-Fi hotspot" test -f "$V/bin/hw/hostapd"
 check "IHostapd declared in the manifest" grep -q "<name>IHostapd</name>" "$V/etc/vintf/manifest.xml"
+check "composer imports multi-planar video buffers" lacks "Multiplanar FBs are not supported" "$V/lib/hw/hwcomposer.drm_minigbm.so"
 check "external camera provider" test -f "$V/bin/hw/android.hardware.camera.provider@2.4-external-service"
 check "ICameraProvider external/0 declared in the manifest" grep -q "<instance>external/0</instance>" "$V/etc/vintf/manifest.xml"
 check "external camera feature" test -f "$V/etc/permissions/android.hardware.camera.external.xml"
