@@ -104,6 +104,8 @@ check "Root access option in Settings" resource "$S/system/product/priv-app/Sett
 check "SSH server service" grep -q "service sshd /system/bin/start-ssh" "$S/system/etc/init/sshd.rc"
 check "sshd accepts keys from /data" grep -qx "StrictModes no" "$S/system/etc/ssh/sshd_config"
 check "SSH server switch in Settings" resource "$S/system/product/priv-app/Settings/Settings.apk" ssh_server_title "SSH server"
+check "right mouse button goes back" grep -q "^ro.input.right_button_back=1$" "$S/system/build.prop"
+check "input reader reads ro.input.right_button_back" grep -qa "ro.input.right_button_back" "$S/system/lib/libinputreader.so"
 
 echo "--- vendor"
 check "/data mounted by device path" grep -q "^/dev/block/mmcblk0p4 " "$V/etc/fstab.rpi3"
@@ -133,6 +135,8 @@ check "IBluetoothHci declared in the manifest" grep -q "<name>IBluetoothHci</nam
 check "Bluetooth feature" test -f "$V/etc/permissions/android.hardware.bluetooth.xml"
 check "Bluetooth not listed as unavailable" lacks "android.hardware.bluetooth" "$V/etc/permissions/rpi_unavailable_features.xml"
 check "A2DP in the audio policy" grep -q "a2dp_audio_policy_configuration.xml" "$V/etc/audio_policy_configuration.xml"
+check "function keys as Android buttons" grep -q "^key 59    HOME$" "$V/usr/keylayout/Generic.kl"
+check "screen stays landscape for portrait apps" grep -q 'fixedToUserRotation="2"' "$V/etc/display_settings.xml"
 check "debug: boot log capture" test -f "$V/etc/init/init.debuglog.rc"
 check "debug: adb over network" test -f "$V/etc/init/init.adbnet.rc"
 check "debug: hardware watchdog" test -f "$V/etc/init/init.watchdog.rc"
